@@ -21,6 +21,9 @@ import {
   CubeIcon,
   TableCellsIcon,
   Squares2X2Icon,
+  ArrowPathIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
 } from '@heroicons/react/24/outline'
 import { setsApi, labelsApi, imagesApi, boxesApi } from '../api/client'
 import { fehlerText } from '../lib/fehler'
@@ -28,6 +31,8 @@ import { OneDriveIcon } from '../components/OneDriveIcon'
 import { useAuth } from '../hooks/useAuth'
 import { Modal, ConfirmModal } from '../components/Modal'
 import { useToast } from '../hooks/useToast'
+import { CoverSchieber } from '../components/CoverSchieber'
+import { COVER_STUFEN, useCoverStufe } from '../lib/coverStufen'
 import { STEINARTEN, steinFarbe, fuellFarbe, zahl } from '../lib/stein'
 
 /* Status ist ein Lebenszyklus, keine Schwereskala - die Farben bilden ihn ab.
@@ -41,29 +46,28 @@ const STATUS_STIL = {
 
 const STATUSES = ['Neu', 'Aufgebaut', 'Im Bau', 'Eingelagert']
 
+/* Reine Statusfarbe fuer Galerie-Etikett und Statuskante (dieselben Tokens wie STATUS_STIL) */
+const STATUS_FARBE = {
+  'Neu': 'var(--bh-st-new)',
+  'Aufgebaut': 'var(--bh-st-done)',
+  'Im Bau': 'var(--bh-st-build)',
+  'Eingelagert': 'var(--bh-st-rest)',
+}
+
+/* Seiten fuer die Bild-Vergroesserung: nur die, zu denen es ein Bild gibt. */
+function coverSeiten(s) {
+  return [
+    s.frontcover_edited && { label: 'Vorderseite', pfad: s.frontcover_edited },
+    s.backcover_edited && { label: 'Rückseite', pfad: s.backcover_edited },
+  ].filter(Boolean)
+}
+
 /* Filter und Sortierung stehen in der Adresse (/sets?stone_size=Diamond&sort=price&dir=desc).
    So fuehrt jeder Klick im Dashboard auf eine gefilterte Uebersicht, und ein Lesezeichen
    haelt den Filter fest. */
 const FILTER_SCHLUESSEL = ['status', 'stone_size', 'manufacturer', 'category', 'subcategory']
 const SORTIERBAR = ['name', 'manufacturer', 'manufacturer_number', 'parts_count', 'stone_size', 'category', 'status', 'bag_count', 'plate_count', 'price', 'notes']
 
-/* Cover-Groesse in drei Stufen; S ist die Groesse von Design 2.0. Die Thumbnails sind
-   400 px gross - mehr als L braucht. */
-const COVER_STUFEN = [
-  { kurz: 'S', name: 'klein', tabelle: 'h-[58px] w-[76px]', galerie: '176px' },
-  { kurz: 'M', name: 'mittel', tabelle: 'h-[87px] w-[114px]', galerie: '240px' },
-  { kurz: 'L', name: 'groß', tabelle: 'h-[122px] w-[160px]', galerie: '320px' },
-]
-const COVER_SPEICHER = 'brickhub-cover-groesse'
-
-function coverStufeLaden() {
-  try {
-    const n = Number(localStorage.getItem(COVER_SPEICHER))
-    return Number.isInteger(n) && n >= 0 && n < COVER_STUFEN.length ? n : 0
-  } catch {
-    return 0
-  }
-}
 
 
 export function SetsPage() {
@@ -139,15 +143,7 @@ export function SetsPage() {
       return p
     }, { replace: true })
   }, [sorting, setSearchParams])
-  const [coverStufe, setCoverStufe] = useState(coverStufeLaden)
-  const coverStufeSetzen = useCallback((n) => {
-    setCoverStufe(n)
-    try {
-      localStorage.setItem(COVER_SPEICHER, String(n))
-    } catch {
-      // nicht speicherbar - gilt dann nur fuer diese Sitzung
-    }
-  }, [])
+  const [coverStufe, coverStufeSetzen] = useCoverStufe()
   const [deleteId, setDeleteId] = useState(null)
   const [imageModal, setImageModal] = useState(null)
   const [importLoading, setImportLoading] = useState(false)
@@ -276,6 +272,13 @@ export function SetsPage() {
 
   const coverUrl = (pfad) => imagesApi.fileUrl(pfad) + '&t=' + imgCacheBuster
 
+  /* Oeffnet die Vergroesserung mit beiden Seiten; `pfad` bestimmt, welche zuerst gezeigt wird. */
+  const coverOeffnen = (s, pfad) => {
+    const seiten = coverSeiten(s)
+    if (seiten.length === 0) return
+    setImageModal({ title: s.name, seiten, index: Math.max(0, seiten.findIndex(x => x.pfad === pfad)) })
+  }
+
   /* Vorder- und Rueckseite nebeneinander statt gestapelt: gestapelt verdeckt
      die Rueckseite fast vollstaendig. `object-contain` statt `cover`, damit
      nichts beschnitten wird - die Verpackungen sind mal quer, mal hochkant. */
@@ -285,7 +288,7 @@ export function SetsPage() {
       pfad ? (
         <button
           type="button"
-          onClick={() => setImageModal({ url: coverUrl(gross), title: `${s.name} – ${titel}` })}
+          onClick={() => coverOeffnen(s, gross)}
           title={`${s.name} – ${titel} vergrößern`}
           className={`block ${COVER_STUFEN[coverStufe].tabelle} shrink-0 cursor-zoom-in overflow-hidden rounded-md border
             border-line-2 bg-surface-2 p-px shadow-s transition-all duration-150
@@ -687,77 +690,16 @@ export function SetsPage() {
               style={{ gridTemplateColumns: `repeat(auto-fill, minmax(${COVER_STUFEN[coverStufe].galerie}, 1fr))` }}
             >
               {table.getRowModel().rows.map(({ original: s }) => (
-                <article
+                <GalerieKarte
                   key={s.id}
-                  className="flex flex-col overflow-hidden rounded-lg border border-line bg-surface shadow-s
-                    transition-all duration-150 hover:-translate-y-0.5 hover:border-line-2 hover:shadow-m"
-                >
-                  <button
-                    type="button"
-                    onClick={() => s.frontcover_edited && setImageModal({ url: coverUrl(s.frontcover_edited), title: `${s.name} – Frontcover` })}
-                    className="relative block aspect-4/3 w-full cursor-zoom-in overflow-hidden border-b border-line bg-surface-2"
-                  >
-                    {s.frontcover_thumbnail ? (
-                      <img src={coverUrl(s.frontcover_thumbnail)} alt="" loading="lazy" className="h-full w-full object-cover" />
-                    ) : (
-                      <span className="grid h-full w-full place-items-center text-[11px] text-ink-3">Kein Cover</span>
-                    )}
-                    {s.stone_size && (
-                      <span className="absolute top-2 left-2 inline-flex items-center gap-1.5 rounded-md bg-[#0a1220]/65
-                        px-1.5 py-0.5 text-[10.5px] font-semibold text-white backdrop-blur-xs">
-                        <span className="h-1.5 w-1.5 rounded-xs" style={{ background: steinFarbe(s.stone_size) }} />
-                        {s.stone_size}
-                      </span>
-                    )}
-                    <span
-                      className={`absolute top-2 right-2 h-2.5 w-2.5 rounded-full border-2 border-[#0a1220]/35
-                        ${STATUS_STIL[s.status]?.split(' ')[0]?.replace('text-', 'bg-') || 'bg-ink-3'}`}
-                      title={s.status}
-                    />
-                  </button>
-                  <div className="flex flex-1 flex-col gap-0.5 px-3 pt-2.5 pb-2.5">
-                    <div className="text-[13px] leading-snug font-semibold">{s.name}</div>
-                    <div className="text-[11.5px] text-ink-3">{s.manufacturer}</div>
-                    <div className="mt-1.5 mb-2 flex items-baseline gap-2 text-[11.5px] text-ink-2 tabular-nums">
-                      <span>{zahl(s.parts_count)} Teile</span>
-                      {s.price != null && (
-                        <span className="ml-auto font-semibold text-ink">
-                          {s.price.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €
-                        </span>
-                      )}
-                    </div>
-                    {/* Fusszeile: Kiste als Tag, rechts die Aktionen. Immer sichtbar -
-                        am Handy gibt es kein Ueberfahren mit der Maus. */}
-                    <div className="mt-auto flex items-center gap-1 border-t border-dashed border-line pt-2">
-                      <KistenTag kiste={boxes.find(b => b.id === s.box_id) || s.box} />
-                      <span className="ml-auto" />
-                      {s.onedrive_url && (
-                        <a
-                          href={s.onedrive_url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="grid h-7 w-7 shrink-0 place-items-center rounded-md text-st-new transition-colors hover:bg-st-new-bg"
-                          title="OneDrive-Ordner öffnen"
-                          aria-label={`OneDrive-Ordner von ${s.name} öffnen`}
-                        >
-                          <OneDriveIcon className="h-4 w-4" />
-                        </a>
-                      )}
-                      {isAdmin && (
-                        <button
-                          type="button"
-                          onClick={() => navigate(`/sets/${s.id}/edit`)}
-                          className="grid h-7 w-7 shrink-0 place-items-center rounded-md border border-line text-ink-2
-                            transition-colors hover:bg-surface-3 hover:text-ink"
-                          title="Bearbeiten"
-                          aria-label={`${s.name} bearbeiten`}
-                        >
-                          <PencilSquareIcon className="h-4 w-4" />
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                </article>
+                  s={s}
+                  kiste={boxes.find(b => b.id === s.box_id) || s.box}
+                  isAdmin={isAdmin}
+                  coverUrl={coverUrl}
+                  onZoom={pfad => coverOeffnen(s, pfad)}
+                  onStatus={status => handleStatusChange(s.id, status)}
+                  onEdit={() => navigate(`/sets/${s.id}/edit`)}
+                />
               ))}
             </div>
           )
@@ -765,9 +707,12 @@ export function SetsPage() {
       </div>
 
       {/* Bild-Vergrößerung */}
-      <Modal open={!!imageModal} onClose={() => setImageModal(null)} title={imageModal?.title} size="xl">
-        <img src={imageModal?.url} alt="Cover" className="h-auto w-full rounded-lg" />
-      </Modal>
+      <CoverModal
+        ansicht={imageModal}
+        coverUrl={coverUrl}
+        onIndex={index => setImageModal(m => ({ ...m, index }))}
+        onClose={() => setImageModal(null)}
+      />
 
       {/* Löschen bestätigen */}
       <ConfirmModal
@@ -781,6 +726,218 @@ export function SetsPage() {
   )
 }
 
+
+/* Halbdurchsichtiges dunkles Etikett auf dem Cover - fest dunkel, weil es auf dem Bild liegt. */
+const GLAS = 'absolute z-10 inline-flex items-center gap-1.5 rounded-md bg-[#0a1220]/65 px-1.5 py-0.5 ' +
+  'text-[10.5px] font-semibold text-white backdrop-blur-xs'
+
+/** Karte der Galerie: Cover mit Steinart, Status und Statuskante; laesst sich umdrehen,
+    wenn es ein Backcover gibt. Alles per Klick/Tipp - am Handy gibt es kein Ueberfahren. */
+function GalerieKarte({ s, kiste, isAdmin, coverUrl, onZoom, onStatus, onEdit }) {
+  const [hinten, setHinten] = useState(false)
+  const hatRueckseite = !!s.backcover_thumbnail
+  const farbe = STATUS_FARBE[s.status] || 'var(--bh-ink-3)'
+  const imBau = s.status === 'Im Bau'
+
+  const seite = (thumb, gross, titel, rueck) => (
+    <button
+      type="button"
+      onClick={() => gross && onZoom(gross)}
+      tabIndex={rueck === hinten ? 0 : -1}
+      aria-hidden={rueck !== hinten}
+      aria-label={`${s.name} – ${titel} vergrößern`}
+      className={`absolute inset-0 block cursor-zoom-in overflow-hidden [backface-visibility:hidden]
+        ${rueck ? '[transform:rotateY(180deg)]' : ''}`}
+    >
+      {thumb ? (
+        <img src={coverUrl(thumb)} alt="" loading="lazy" className="h-full w-full object-cover" />
+      ) : (
+        <span className="grid h-full w-full place-items-center text-[11px] text-ink-3">Kein Cover</span>
+      )}
+    </button>
+  )
+
+  return (
+    <article
+      className="flex flex-col overflow-hidden rounded-lg border border-line bg-surface shadow-s
+        transition-all duration-150 hover:-translate-y-0.5 hover:border-line-2 hover:shadow-m"
+    >
+      <div className="relative aspect-4/3 w-full border-b border-line bg-surface-2 [perspective:1100px]">
+        <div
+          className={`absolute inset-0 transition-transform duration-500 ease-[cubic-bezier(.3,.7,.2,1)]
+            [transform-style:preserve-3d] motion-reduce:transition-none
+            ${hinten ? '[transform:rotateY(180deg)]' : ''}`}
+        >
+          {seite(s.frontcover_thumbnail, s.frontcover_edited, 'Vorderseite', false)}
+          {hatRueckseite && seite(s.backcover_thumbnail, s.backcover_edited, 'Rückseite', true)}
+        </div>
+
+        {s.stone_size && (
+          <span className={`${GLAS} top-2 left-2`}>
+            <span className="h-1.5 w-1.5 rounded-xs" style={{ background: steinFarbe(s.stone_size) }} />
+            {s.stone_size}
+          </span>
+        )}
+
+        {/* Status: Punkt plus Wort, damit er auch ohne Farbe lesbar ist. Admins aendern ihn
+            ueber ein unsichtbar daraufgelegtes <select> - am Handy oeffnet sich die Systemauswahl. */}
+        {s.status && (
+          <span className={`${GLAS} top-2 right-2 ${isAdmin ? 'hover:bg-[#0a1220]/85' : ''}`}>
+            <span
+              className={`h-[7px] w-[7px] rounded-full ${imBau ? 'motion-safe:animate-pulse' : ''}`}
+              style={{ background: farbe, boxShadow: `0 0 0 2px color-mix(in srgb, ${farbe} 35%, transparent)` }}
+            />
+            {s.status}
+            {isAdmin && (
+              <select
+                value={s.status}
+                onChange={e => onStatus(e.target.value)}
+                aria-label={`Status von ${s.name}`}
+                title="Status ändern"
+                className="absolute inset-0 cursor-pointer opacity-0"
+              >
+                {STATUSES.map(x => <option key={x}>{x}</option>)}
+              </select>
+            )}
+          </span>
+        )}
+
+        {hatRueckseite && (
+          <>
+            {hinten && <span className={`${GLAS} bottom-2.5 left-2 font-medium`}>Rückseite</span>}
+            <button
+              type="button"
+              onClick={() => setHinten(h => !h)}
+              aria-pressed={hinten}
+              aria-label={hinten ? `Vorderseite von ${s.name} zeigen` : `Rückseite von ${s.name} zeigen`}
+              className={`${GLAS} right-2 bottom-2.5 cursor-pointer py-1 hover:bg-[#0a1220]/85`}
+            >
+              <ArrowPathIcon className={`h-3.5 w-3.5 transition-transform duration-400 ${hinten ? 'rotate-180' : ''}`} />
+              {hinten ? 'Vorderseite' : 'Rückseite'}
+            </button>
+          </>
+        )}
+
+        {/* Statuskante: aus dem Augenwinkel lesbar; „Im Bau“ schraffiert wie eine Baustelle */}
+        {s.status && (
+          <span
+            className="absolute inset-x-0 bottom-0 z-10 h-[3px]"
+            style={{
+              background: imBau
+                ? `repeating-linear-gradient(-45deg, ${farbe} 0 7px, color-mix(in srgb, ${farbe} 40%, transparent) 7px 14px)`
+                : farbe,
+            }}
+          />
+        )}
+      </div>
+
+      <div className="flex flex-1 flex-col gap-0.5 px-3 pt-2.5 pb-2.5">
+        <div className="text-[13px] leading-snug font-semibold">{s.name}</div>
+        <div className="text-[11.5px] text-ink-3">{s.manufacturer}</div>
+        <div className="mt-1.5 mb-2 flex items-baseline gap-2 text-[11.5px] text-ink-2 tabular-nums">
+          <span>{zahl(s.parts_count)} Teile</span>
+          {s.price != null && (
+            <span className="ml-auto font-semibold text-ink">
+              {s.price.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €
+            </span>
+          )}
+        </div>
+        {/* Fusszeile: Kiste als Tag, rechts die Aktionen. Immer sichtbar -
+            am Handy gibt es kein Ueberfahren mit der Maus. */}
+        <div className="mt-auto flex items-center gap-1 border-t border-dashed border-line pt-2">
+          <KistenTag kiste={kiste} />
+          <span className="ml-auto" />
+          {s.onedrive_url && (
+            <a
+              href={s.onedrive_url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="grid h-7 w-7 shrink-0 place-items-center rounded-md text-st-new transition-colors hover:bg-st-new-bg"
+              title="OneDrive-Ordner öffnen"
+              aria-label={`OneDrive-Ordner von ${s.name} öffnen`}
+            >
+              <OneDriveIcon className="h-4 w-4" />
+            </a>
+          )}
+          {isAdmin && (
+            <button
+              type="button"
+              onClick={onEdit}
+              className="grid h-7 w-7 shrink-0 place-items-center rounded-md border border-line text-ink-2
+                transition-colors hover:bg-surface-3 hover:text-ink"
+              title="Bearbeiten"
+              aria-label={`${s.name} bearbeiten`}
+            >
+              <PencilSquareIcon className="h-4 w-4" />
+            </button>
+          )}
+        </div>
+      </div>
+    </article>
+  )
+}
+
+/** Bild-Vergroesserung mit Umschalter Vorder-/Rueckseite und Pfeiltasten. */
+function CoverModal({ ansicht, coverUrl, onIndex, onClose }) {
+  const seiten = ansicht?.seiten || []
+  const index = ansicht?.index || 0
+  const mehrere = seiten.length > 1
+
+  useEffect(() => {
+    if (!ansicht) return
+    const taste = e => {
+      if (e.key === 'Escape') onClose()
+      else if (mehrere && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) onIndex(1 - index)
+    }
+    window.addEventListener('keydown', taste)
+    return () => window.removeEventListener('keydown', taste)
+  }, [ansicht, mehrere, index, onIndex, onClose])
+
+  const umschalter = mehrere && (
+    <div className="inline-flex rounded-lg bg-surface-3 p-[3px]" role="tablist" aria-label="Seite">
+      {seiten.map((x, i) => (
+        <button
+          key={x.label}
+          type="button"
+          role="tab"
+          aria-selected={i === index}
+          onClick={() => onIndex(i)}
+          className={`rounded-md px-3 py-1 text-[12.5px] font-medium transition-colors
+            ${i === index ? 'bg-surface text-ink shadow-s' : 'text-ink-2 hover:text-ink'}`}
+        >
+          {x.label}
+        </button>
+      ))}
+    </div>
+  )
+
+  const pfeil = (richtung) => {
+    const Icon = richtung === 'l' ? ChevronLeftIcon : ChevronRightIcon
+    return (
+      <button
+        type="button"
+        onClick={() => onIndex(1 - index)}
+        aria-label={index === 0 ? 'Rückseite zeigen' : 'Vorderseite zeigen'}
+        className={`absolute top-1/2 ${richtung === 'l' ? 'left-3' : 'right-3'} grid h-10 w-10 -translate-y-1/2
+          place-items-center rounded-full bg-[#0a1220]/55 text-white transition-colors hover:bg-[#0a1220]/80`}
+      >
+        <Icon className="h-5 w-5" />
+      </button>
+    )
+  }
+
+  return (
+    <Modal open={!!ansicht} onClose={onClose} title={ansicht?.title} titleExtra={umschalter} size="xl">
+      {seiten[index] && (
+        <div className="relative">
+          <img src={coverUrl(seiten[index].pfad)} alt={seiten[index].label} className="h-auto w-full rounded-lg" />
+          {mehrere && pfeil('l')}
+          {mehrere && pfeil('r')}
+        </div>
+      )}
+    </Modal>
+  )
+}
 
 /** Kiste als Tag: Symbol, Name und Fuellstand wie in der Tabelle. */
 function KistenTag({ kiste }) {
@@ -810,28 +967,3 @@ function KistenTag({ kiste }) {
   )
 }
 
-/** Schieber fuer die Cover-Groesse, drei Raststufen. Gilt fuer Tabelle und Galerie. */
-function CoverSchieber({ stufe, setzen }) {
-  return (
-    <label
-      className="flex items-center gap-2 rounded-lg border border-line bg-surface px-2.5 py-1.5 shadow-s"
-      title="Cover-Größe"
-    >
-      <span className="text-[10.5px] font-semibold tracking-wider text-ink-3 uppercase">Cover</span>
-      <span aria-hidden="true" className="h-2.5 w-3 rounded-[2px] border-[1.5px] border-ink-3" />
-      <input
-        type="range"
-        min="0"
-        max={COVER_STUFEN.length - 1}
-        step="1"
-        value={stufe}
-        onChange={e => setzen(Number(e.target.value))}
-        aria-label="Cover-Größe"
-        aria-valuetext={COVER_STUFEN[stufe].name}
-        className="w-20 cursor-pointer accent-gold"
-      />
-      <span aria-hidden="true" className="h-3.5 w-[18px] rounded-[2px] border-[1.5px] border-ink-3" />
-      <span className="w-3 font-mono text-[11.5px] font-semibold text-ink-2">{COVER_STUFEN[stufe].kurz}</span>
-    </label>
-  )
-}

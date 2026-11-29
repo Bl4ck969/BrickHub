@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup – Galerie: Status & Rückseite</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ground:#eef1f6;--surface:#fff;--surface-2:#f7f9fc;--surface-3:#edf1f7;
+  --ink:#101e33;--ink-2:#4a5c73;--ink-3:#7c8ca3;--line:#dce3ed;--line-2:#c6d1e0;--heading:#1e3a5f;
+  --gold:#d99b1c;
+  --st-new:#2563eb;--st-build:#e2620b;--st-done:#12855a;--st-rest:#5a6b82;
+  --st-new-bg:#e4edfe;--st-build-bg:#fdebdc;--st-done-bg:#ddf3e9;--st-rest-bg:#e7ecf3;
+  --shadow-s:0 1px 2px rgb(16 30 51/.06),0 1px 1px rgb(16 30 51/.04);
+  --shadow-m:0 4px 16px rgb(16 30 51/.08),0 1px 3px rgb(16 30 51/.05);
+  --shadow-l:0 24px 60px rgb(10 18 32/.22);
+}
+.dark{
+  --ground:#0c121d;--surface:#141d2c;--surface-2:#1a2435;--surface-3:#202c40;
+  --ink:#e9eff7;--ink-2:#9eb0c6;--ink-3:#6b7d94;--line:#243145;--line-2:#33445e;--heading:#9cc0ee;
+  --gold:#f0b429;
+  --st-new:#7aacff;--st-build:#fb923c;--st-done:#45ce95;--st-rest:#94a7bf;
+  --st-new-bg:rgb(59 110 220/.2);--st-build-bg:rgb(230 110 30/.2);--st-done-bg:rgb(30 170 115/.18);--st-rest-bg:rgb(120 140 170/.18);
+  --shadow-s:0 1px 2px rgb(0 0 0/.35);--shadow-m:0 6px 20px rgb(0 0 0/.4);--shadow-l:0 24px 60px rgb(0 0 0/.6);
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--ground);color:var(--ink);font:14px/1.45 'IBM Plex Sans',system-ui,sans-serif}
+.wrap{max-width:1180px;margin:0 auto;padding:28px 24px 60px}
+h1{font:800 24px 'Archivo',sans-serif;color:var(--heading);margin:0 0 4px}
+h2{font:700 15px 'Archivo',sans-serif;color:var(--heading);margin:34px 0 10px;letter-spacing:.01em}
+.eyebrow{font:600 10.5px 'IBM Plex Sans';letter-spacing:.14em;text-transform:uppercase;color:var(--gold)}
+p.lead{color:var(--ink-2);max-width:760px;margin:6px 0 0}
+.top{display:flex;align-items:flex-start;gap:16px}
+.top .sp{flex:1}
+.btn{font:500 12.5px 'IBM Plex Sans';border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:8px;padding:7px 12px;cursor:pointer}
+.btn:hover{background:var(--surface-3)}
+.note{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:18px}
+.note div{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:12.5px;color:var(--ink-2)}
+.note b{display:block;color:var(--ink);font-size:13px;margin-bottom:3px}
+
+.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}
+.card{display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow:hidden;box-shadow:var(--shadow-s);transition:.15s}
+.card:hover{transform:translateY(-2px);border-color:var(--line-2);box-shadow:var(--shadow-m)}
+
+/* --- Cover mit Wendefunktion --- */
+.cover{position:relative;aspect-ratio:4/3;perspective:1100px;border-bottom:1px solid var(--line);background:var(--surface-2)}
+.flip{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .55s cubic-bezier(.3,.7,.2,1)}
+.card.back .flip{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;backface-visibility:hidden;cursor:zoom-in;overflow:hidden}
+.face.b{transform:rotateY(180deg)}
+.art{width:100%;height:100%}
+
+/* Statusband: eine Kante in Statusfarbe – lesbar aus dem Augenwinkel */
+.band{position:absolute;left:0;right:0;bottom:0;height:3px;z-index:3}
+.s-neu{--st:var(--st-new);--stbg:var(--st-new-bg)}
+.s-bau{--st:var(--st-build);--stbg:var(--st-build-bg)}
+.s-fertig{--st:var(--st-done);--stbg:var(--st-done-bg)}
+.s-lager{--st:var(--st-rest);--stbg:var(--st-rest-bg)}
+.band{background:var(--st)}
+.card.s-bau .band{background:repeating-linear-gradient(-45deg,var(--st) 0 7px,color-mix(in srgb,var(--st) 45%,transparent) 7px 14px)}
+
+.glass{position:absolute;z-index:4;display:inline-flex;align-items:center;gap:6px;border-radius:6px;
+  background:rgb(10 18 32/.66);backdrop-filter:blur(4px);color:#fff;font:600 10.5px 'IBM Plex Sans';padding:3px 7px;border:0}
+.stein{top:8px;left:8px}
+.stein i{width:6px;height:6px;border-radius:2px;display:block}
+.status{top:8px;right:8px;cursor:pointer}
+.status i{width:7px;height:7px;border-radius:50%;background:var(--st);box-shadow:0 0 0 2px color-mix(in srgb,var(--st) 35%,transparent)}
+.card.s-bau .status i{animation:puls 1.8s ease-in-out infinite}
+@keyframes puls{50%{box-shadow:0 0 0 4px color-mix(in srgb,var(--st) 10%,transparent)}}
+.status:hover{background:rgb(10 18 32/.82)}
+.wende{bottom:10px;right:8px;cursor:pointer;padding:4px 8px;gap:5px}
+.wende:hover{background:rgb(10 18 32/.85)}
+.wende svg{width:13px;height:13px;transition:transform .4s}
+.card.back .wende svg{transform:rotate(180deg)}
+.seite{bottom:10px;left:8px;font-weight:500;opacity:0;transition:.2s}
+.card.back .seite{opacity:1}
+
+/* Status-Menü (nur Admin) */
+.menu{position:absolute;top:34px;right:8px;z-index:10;background:var(--surface);border:1px solid var(--line);border-radius:9px;box-shadow:var(--shadow-m);padding:4px;min-width:140px;display:none}
+.menu.offen{display:block}
+.menu button{display:flex;align-items:center;gap:8px;width:100%;border:0;background:none;color:var(--ink);font:500 12.5px 'IBM Plex Sans';padding:6px 8px;border-radius:6px;cursor:pointer;text-align:left}
+.menu button:hover{background:var(--surface-3)}
+.menu button i{width:8px;height:8px;border-radius:50%;background:var(--st)}
+.menu button.akt::after{content:'✓';margin-left:auto;color:var(--ink-3)}
+
+.body{padding:10px 12px;display:flex;flex-direction:column;gap:2px;flex:1}
+.name{font-weight:600;font-size:13px;line-height:1.3}
+.her{font-size:11.5px;color:var(--ink-3)}
+.zahlen{display:flex;gap:8px;font-size:11.5px;color:var(--ink-2);margin:6px 0 8px;font-variant-numeric:tabular-nums}
+.zahlen b{margin-left:auto;color:var(--ink)}
+.fuss{margin-top:auto;display:flex;align-items:center;gap:4px;border-top:1px dashed var(--line);padding-top:8px}
+.kiste{font:500 11px 'IBM Plex Mono';color:var(--ink-2);background:var(--surface-3);border:1px solid var(--line);border-radius:5px;padding:2px 6px}
+.ico{margin-left:auto;width:28px;height:28px;display:grid;place-items:center;border:1px solid var(--line);border-radius:6px;color:var(--ink-2)}
+
+/* Vorher-Karte */
+.alt .punkt{position:absolute;top:8px;right:8px;width:10px;height:10px;border-radius:50%;background:var(--st-build);border:2px solid rgb(10 18 32/.35);z-index:4}
+.vergleich{display:grid;grid-template-columns:240px 240px 1fr;gap:16px;align-items:start}
+.vergleich .txt{font-size:12.5px;color:var(--ink-2)}
+.vergleich .txt li{margin-bottom:6px}
+.lbl{font:600 10.5px 'IBM Plex Sans';letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3);margin-bottom:6px}
+
+/* Modal mit Vorder-/Rückseite */
+.modal{position:fixed;inset:0;background:rgb(6 10 18/.72);display:none;place-items:center;z-index:50;padding:24px}
+.modal.offen{display:grid}
+.mbox{background:var(--surface);border-radius:14px;box-shadow:var(--shadow-l);width:min(860px,100%);overflow:hidden}
+.mkopf{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid var(--line)}
+.mkopf .t{font:700 15px 'Archivo';flex:1}
+.seg{display:inline-flex;background:var(--surface-3);border-radius:8px;padding:3px}
+.seg button{border:0;background:none;color:var(--ink-2);font:500 12.5px 'IBM Plex Sans';padding:5px 12px;border-radius:6px;cursor:pointer}
+.seg button.akt{background:var(--surface);color:var(--ink);box-shadow:var(--shadow-s)}
+.mbild{position:relative;aspect-ratio:4/3;background:var(--surface-2)}
+.mbild .pf{position:absolute;top:50%;transform:translateY(-50%);width:38px;height:38px;border-radius:50%;border:0;background:rgb(10 18 32/.55);color:#fff;font-size:18px;cursor:pointer}
+.mbild .pf.l{left:12px}.mbild .pf.r{right:12px}
+.mfuss{padding:10px 16px;font-size:12px;color:var(--ink-3);display:flex;gap:16px}
+.x{border:0;background:none;color:var(--ink-3);font-size:20px;cursor:pointer}
+kbd{font:500 11px 'IBM Plex Mono';border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 4px}
+@media(max-width:700px){.note,.vergleich{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div>
+      <div class="eyebrow">Mockup · Sets › Galerie</div>
+      <h1>Status sichtbar, Rückseite umdrehbar</h1>
+      <p class="lead">Klick auf <b>↻ Rückseite</b> dreht die Karte um. Klick aufs Bild öffnet die große Ansicht – dort mit Umschalter Vorder-/Rückseite. Klick auf den Status öffnet (nur für Admins) die Statusauswahl.</p>
+    </div>
+    <span class="sp"></span>
+    <button class="btn" onclick="document.documentElement.classList.toggle('dark')">Hell / Dunkel</button>
+  </div>
+
+  <div class="note">
+    <div><b>① Status als Etikett</b>Glas-Etikett oben rechts, gleiche Bauart wie das Steinart-Etikett links. Punkt + Wort statt nur Farbe – lesbar auch bei Farbschwäche.</div>
+    <div><b>② Statuskante</b>3-px-Kante unten am Cover in Statusfarbe; „Im Bau“ schraffiert wie eine Baustelle. Beim Überfliegen der Galerie sieht man den Bestand auf einen Blick.</div>
+    <div><b>③ Umdrehen</b>Wende-Knopf auf dem Cover, 3D-Drehung. Funktioniert per Tipp am Handy, kein Mouseover nötig. Ohne Backcover kein Knopf.</div>
+  </div>
+
+  <h2>Vorher / Nachher</h2>
+  <div class="vergleich">
+    <div><div class="lbl">Heute</div><div id="alt"></div></div>
+    <div><div class="lbl">Neu</div><div id="neu"></div></div>
+    <ul class="txt">
+      <li>Heute: 10-px-Punkt, Bedeutung nur per Mouseover – am Handy gar nicht.</li>
+      <li>Heute: Backcover nur in der Tabelle erreichbar.</li>
+      <li>Neu: keine zusätzliche Zeile, die Karte bleibt gleich hoch.</li>
+    </ul>
+  </div>
+
+  <h2>Galerie (Größe M)</h2>
+  <div class="grid" id="grid"></div>
+</div>
+
+<div class="modal" id="modal" onclick="if(event.target===this)zu()">
+  <div class="mbox">
+    <div class="mkopf">
+      <span class="t" id="mt"></span>
+      <div class="seg"><button id="sv" onclick="zeige(0)">Vorderseite</button><button id="sr" onclick="zeige(1)">Rückseite</button></div>
+      <button class="x" onclick="zu()">×</button>
+    </div>
+    <div class="mbild" id="mb"></div>
+    <div class="mfuss"><span><kbd>←</kbd> <kbd>→</kbd> Seite wechseln</span><span><kbd>Esc</kbd> schließen</span></div>
+  </div>
+</div>
+
+<script>
+const ST={neu:['Neu','s-neu'],bau:['Im Bau','s-bau'],fertig:['Aufgebaut','s-fertig'],lager:['Eingelagert','s-lager']};
+const SETS=[
+ {n:'Mittelalterliche Burg',h:'Mould King',teile:3210,p:189.9,st:'fertig',s:['Classic','#4f7fe0'],k:'K-03',c:['#3b5b8c','#c9a35a']},
+ {n:'Sternenkreuzer Atlas',h:'Cada',teile:5120,p:259,st:'bau',s:['Classic','#4f7fe0'],k:'K-07',c:['#1f2a44','#7a9cc9']},
+ {n:'Kirschblüten-Tempel',h:'Loz',teile:2240,p:39.9,st:'neu',s:['Mini','#2aa396'],k:'K-01',c:['#8c3b5b','#f2c6d4']},
+ {n:'Retro-Dampflok',h:'Reobrix',teile:1680,p:79,st:'lager',s:['Classic','#4f7fe0'],k:'K-12',c:['#3a3a3a','#b5552f']},
+ {n:'Leuchtturm am Kap',h:'Funwhole',teile:1450,p:69.9,st:'fertig',s:['Classic','#4f7fe0'],k:'K-03',c:['#1e5f74','#f0e3c2']},
+ {n:'Drache aus Jade',h:'Wekki',teile:3900,p:45,st:'bau',s:['Diamond','#8b6fe8'],k:'K-09',c:['#1b4d3e','#9fd8b9'],ohneRueck:true},
+];
+function art(s,rueck){
+  const [a,b]=s.c;
+  if(!rueck) return `<svg class="art" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice">
+   <defs><linearGradient id="g${s.n.length}${a.slice(1)}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs>
+   <rect width="400" height="300" fill="url(#g${s.n.length}${a.slice(1)})"/>
+   <g fill="rgb(255 255 255/.16)"><rect x="120" y="120" width="160" height="110" rx="6"/><rect x="150" y="70" width="100" height="60" rx="6"/><rect x="180" y="40" width="40" height="36" rx="4"/></g>
+   <rect y="250" width="400" height="50" fill="rgb(0 0 0/.28)"/>
+   <text x="18" y="282" fill="#fff" font-family="Archivo" font-weight="800" font-size="22">${s.n.toUpperCase()}</text></svg>`;
+  let k='';for(let i=0;i<3;i++)for(let j=0;j<2;j++)k+=`<rect x="${24+i*124}" y="${24+j*112}" width="112" height="100" rx="5" fill="rgb(255 255 255/.${i+j?12:22})"/>`;
+  return `<svg class="art" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice"><rect width="400" height="300" fill="${b}"/>
+   <rect width="400" height="300" fill="${a}" opacity=".55"/>${k}
+   <text x="24" y="288" fill="#fff" font-family="IBM Plex Mono" font-size="11" opacity=".8">${s.teile} pcs · Rückseite</text></svg>`;
+}
+const WENDE='<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5a6.5 6.5 0 0 1 11.6-3.2L16.5 7"/><path d="M16.5 3v4h-4"/><path d="M16.5 11.5a6.5 6.5 0 0 1-11.6 3.2L3.5 13"/><path d="M3.5 17v-4h4"/></svg>';
+function karte(s,i){
+  const [lbl,cls]=ST[s.st];
+  return `<article class="card ${cls}" id="c${i}">
+   <div class="cover">
+    <div class="flip">
+     <div class="face" onclick="auf('${i}',0)">${art(s,false)}</div>
+     <div class="face b" onclick="auf('${i}',1)">${art(s,true)}</div>
+    </div>
+    <span class="glass stein"><i style="background:${s.s[1]}"></i>${s.s[0]}</span>
+    <button class="glass status" onclick="menu(event,'${i}')" title="Status ändern"><i></i>${lbl}</button>
+    <div class="menu" id="m${i}">${Object.entries(ST).map(([k,[l,c]])=>`<button class="${c} ${k===s.st?'akt':''}" onclick="setze('${i}','${k}')"><i></i>${l}</button>`).join('')}</div>
+    ${s.ohneRueck?'':`<button class="glass wende" onclick="dreh('${i}')" aria-label="Karte umdrehen">${WENDE}<span class="wt">Rückseite</span></button>
+    <span class="glass seite">Rückseite</span>`}
+    <span class="band"></span>
+   </div>
+   <div class="body">
+    <div class="name">${s.n}</div><div class="her">${s.h}</div>
+    <div class="zahlen"><span>${s.teile.toLocaleString('de-DE')} Teile</span><b>${s.p.toLocaleString('de-DE',{minimumFractionDigits:2})} €</b></div>
+    <div class="fuss"><span class="kiste">${s.k}</span><span class="ico">✎</span></div>
+   </div></article>`;
+}
+function render(){
+  document.getElementById('grid').innerHTML=SETS.map(karte).join('');
+  document.getElementById('neu').innerHTML=karte(SETS[1],'v');
+  const a=SETS[1];
+  document.getElementById('alt').innerHTML=`<article class="card alt"><div class="cover"><div class="face">${art(a,false)}</div>
+   <span class="glass stein"><i style="background:${a.s[1]}"></i>${a.s[0]}</span><span class="punkt" title="Im Bau"></span></div>
+   <div class="body"><div class="name">${a.n}</div><div class="her">${a.h}</div>
+   <div class="zahlen"><span>${a.teile.toLocaleString('de-DE')} Teile</span><b>259,00 €</b></div>
+   <div class="fuss"><span class="kiste">${a.k}</span><span class="ico">✎</span></div></div></article>`;
+}
+function dreh(i){const c=document.getElementById('c'+i);c.classList.toggle('back');c.querySelector('.wt').textContent=c.classList.contains('back')?'Vorderseite':'Rückseite'}
+function menu(e,i){e.stopPropagation();document.querySelectorAll('.menu').forEach(m=>m.id!=='m'+i&&m.classList.remove('offen'));document.getElementById('m'+i).classList.toggle('offen')}
+function setze(i,k){const idx=i==='v'?1:+i;SETS[idx].st=k;render()}
+document.addEventListener('click',()=>document.querySelectorAll('.menu').forEach(m=>m.classList.remove('offen')));
+let akt=null,seite=0;
+function auf(i,s){akt=SETS[i==='v'?1:+i];zeige(s);document.getElementById('mt').textContent=akt.n;document.getElementById('modal').classList.add('offen')}
+function zeige(s){if(akt.ohneRueck)s=0;seite=s;document.getElementById('mb').innerHTML=art(akt,s===1)+(akt.ohneRueck?'':`<button class="pf l" onclick="zeige(${1-s})">‹</button><button class="pf r" onclick="zeige(${1-s})">›</button>`);
+  sv.classList.toggle('akt',s===0);sr.classList.toggle('akt',s===1);sr.disabled=!!akt.ohneRueck;sr.style.opacity=akt.ohneRueck?.4:1}
+function zu(){document.getElementById('modal').classList.remove('offen')}
+document.addEventListener('keydown',e=>{if(!document.getElementById('modal').classList.contains('offen'))return;if(e.key==='Escape')zu();if(e.key==='ArrowLeft'||e.key==='ArrowRight')zeige(1-seite)});
+render();
+</script>
+</body>
+</html>

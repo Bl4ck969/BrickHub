@@ -209,15 +209,17 @@ alles steht in `frontend/src/index.css`:
 
 ## Screenshots für die README
 
-Liegen in `docs/screenshots/`. Die der **Weboberfläche** wurden am 12.09.2026 auf
-2.0 neu aufgenommen; `pdf-export.png` und `schilder.png` zeigen erzeugte **PDFs**
-und bleiben unverändert, solange `pdf_service.py` sich nicht ändert.
+Liegen in `docs/screenshots/`. ⚠ **Nur erfundene Demo-Daten** – das Repo ist öffentlich,
+die echte Sammlung (Sets, Anzahlen, Preise, Benutzernamen) gehört nicht hinein. Seit 29.11.2026
+alle 18 Bilder aus einer Wegwerf-Instanz (eigener Container/Volume/Port, nie Entwicklungs-DB oder Unraid):
 
-Seit 29.11.2026 per Skript: `cd tests && BH_USER=… BH_PASS=… node screenshots.mjs`
-(beide Server, kopflos mit dem installierten Edge). Es nimmt Dashboard, Sets, Galerie,
-Dunkelmodus, Neue Sets, Lagerung, Inventur, Schilder und Login auf; Bildeditor, Bearbeiten,
-Benutzer und Backup noch nicht. Der Benutzername steht unten in der Seitenleiste, deshalb
-einen temporären Benutzer mit neutralem Namen (z. B. `Admin`) nehmen. Was dabei Zeit gekostet hat:
+1. Image bauen, Container auf z. B. `127.0.0.1:18095` mit eigenen Volumes und Marke `de.brickhub.testinstanz`
+2. `python -I tests/demo-daten/seed.py <pw>` (44 erfundene Sets, Kisten, Benutzer `Admin`, Cover-PNGs),
+   dann `tests/demo-daten/cover-ablegen.py` im Container (Anleitung im Kopf), Foto für Set 2 per `upload-raw`
+3. `cd tests && BH_URL=… BH_USER=Admin BH_PASS=… BH_SET=2 BH_HERSTELLER=Steinwerk node screenshots.mjs`
+   (kopflos mit Edge, alle Seiten außer den beiden PDFs)
+4. PDFs (`/api/labels/sets-list`, `/api/labels/generate`) mit `node tests/pdf-bild.mjs` aufnehmen und zuschneiden
+5. Container und Volumes wieder entfernen. Was dabei Zeit gekostet hat:
 
 - **Nur auf sichtbare Bilder warten.** Cover haben `loading="lazy"`; Bilder außerhalb
   des Bildschirms laden nie, und ein Warten auf alle Bilder hängt endlos.

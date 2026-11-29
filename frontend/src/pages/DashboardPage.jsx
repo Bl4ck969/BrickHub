@@ -6,6 +6,7 @@ import { fehlerText } from '../lib/fehler'
 import { PageShell, Ladet, Leer } from '../components/PageShell'
 import { IconSets, IconParts, IconValue } from '../components/BrickIcons'
 import { steinFarbe, zahl, euro } from '../lib/stein'
+import { PreisProStein } from '../components/PreisProStein'
 
 /* Dashboard: Kennzahlen der Sammlung. Jede Karte, jeder Balken und jeder Eintrag
    fuehrt auf die Sets-Uebersicht mit genau diesem Filter - die Filter stehen dort
@@ -257,6 +258,10 @@ export function DashboardPage() {
             </div>
           </Kasten>
         </div>
+
+        <Kasten titel="Preis pro Stein nach Hersteller" hinweis="Cent pro Stein · Steinart oben wählen, Hersteller links">
+          <PreisProStein />
+        </Kasten>
       </div>
     </PageShell>
   )

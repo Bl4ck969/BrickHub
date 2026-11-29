@@ -6,6 +6,8 @@ import { Modal } from '../components/Modal'
 import { useReactTable, getCoreRowModel, getSortedRowModel, flexRender, createColumnHelper } from '@tanstack/react-table'
 import { ArrowUpIcon, ArrowDownIcon, ArrowsUpDownIcon } from '@heroicons/react/24/outline'
 import { PageShell } from '../components/PageShell'
+import { CoverSchieber } from '../components/CoverSchieber'
+import { COVER_STUFEN, useCoverStufe } from '../lib/coverStufen'
 
 export function NewSetsPage() {
   const [sets, setSets] = useState([])
@@ -15,6 +17,8 @@ export function NewSetsPage() {
   const [randomSet, setRandomSet] = useState(null)
   const [randomModal, setRandomModal] = useState(false)
   const [starting, setStarting] = useState(false)
+  const [coverStufe, coverStufeSetzen] = useCoverStufe()
+  const [grossBild, setGrossBild] = useState(null)
   const toast = useToast()
 
   const fetchSets = async () => {
@@ -56,9 +60,23 @@ export function NewSetsPage() {
   const columns = [
     columnHelper.accessor('frontcover_thumbnail', {
       header: 'Cover', enableSorting: false,
+      /* Gleiche Groessen und Darstellung wie die Tabelle unter „Sets": `object-contain`,
+         damit hoch- und querformatige Verpackungen nicht beschnitten werden. */
       cell: ({ row }) => row.original.frontcover_thumbnail ? (
-        <img src={imagesApi.fileUrl(row.original.frontcover_thumbnail)} alt="Front" className="w-10 h-12 object-cover rounded-sm" />
-      ) : <div className="w-10 h-12 bg-surface-3 rounded-sm" />,
+        <button
+          type="button"
+          onClick={() => row.original.frontcover_edited && setGrossBild(row.original)}
+          title={`${row.original.name} – Frontcover vergrößern`}
+          className={`block ${COVER_STUFEN[coverStufe].tabelle} shrink-0 cursor-zoom-in overflow-hidden rounded-md border
+            border-line-2 bg-surface-2 p-px shadow-s transition-all duration-150 hover:border-gold hover:shadow-m`}
+        >
+          <img src={imagesApi.fileUrl(row.original.frontcover_thumbnail)} alt="" loading="lazy" className="h-full w-full rounded-sm object-contain" />
+        </button>
+      ) : (
+        <div className={`grid ${COVER_STUFEN[coverStufe].tabelle} place-items-center rounded-md border border-dashed border-line text-[10px] text-ink-3`}>
+          Kein Cover
+        </div>
+      ),
     }),
     columnHelper.accessor('name', { header: 'Name', cell: info => <span className="font-medium">{info.getValue()}</span> }),
     columnHelper.accessor('manufacturer', { header: 'Hersteller' }),
@@ -89,11 +107,12 @@ export function NewSetsPage() {
         </button>
       }
     >
-      <div className="card mb-3 py-3">
-        <div className="relative">
+      <div className="card mb-3 flex flex-wrap items-center gap-3 py-3">
+        <div className="relative min-w-48 flex-1">
           <MagnifyingGlassIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-ink-3" />
           <input type="text" placeholder="Suche..." className="input-field pl-9" value={search} onChange={e => setSearch(e.target.value)} />
         </div>
+        <CoverSchieber stufe={coverStufe} setzen={coverStufeSetzen} />
       </div>
 
       <div className="panel">
@@ -127,6 +146,10 @@ export function NewSetsPage() {
           </table>
         </div>
       </div>
+
+      <Modal open={!!grossBild} onClose={() => setGrossBild(null)} title={grossBild?.name} size="xl">
+        {grossBild && <img src={imagesApi.fileUrl(grossBild.frontcover_edited)} alt="Frontcover" className="h-auto w-full rounded-lg" />}
+      </Modal>
 
       {/* Random set modal */}
       <Modal open={randomModal} onClose={() => setRandomModal(false)} title="Zufälliges Set" size="md">

@@ -191,14 +191,21 @@ alles steht in `frontend/src/index.css`:
 - **Schrift**: Archivo (Überschriften und Zahlen), IBM Plex Sans (Oberfläche),
   IBM Plex Mono (Herstellernummern — das sind Codes)
 - **Steinart-Farben** kommen aus `src/lib/stein.js`, damit dieselbe Farbe überall
-  dieselbe Steinart meint. Nicht dupliziert werden
+  dieselbe Steinart meint. Nicht dupliziert werden.
+  ⚠ Standard (`--bh-s1`) und Diamond (`--bh-s2`) sind auch bei normalem Sehen kaum
+  unterscheidbar (Farbprüfung 29.11.2026) — Steinart nie nur über Farbe zeigen, immer mit Namen
+- **Cover-Größe** S/M/L: `lib/coverStufen.js` + `components/CoverSchieber.jsx`, ein gemeinsamer
+  gemerkter Wert für „Sets" und „Neue Sets"
 - **Dunkelmodus** hängt an der Klasse `dark` auf `<html>`, gesetzt vom Startskript aus
   gemerkter Wahl oder Systemeinstellung
 - Icons: `@heroicons/react` v2 (outline); die drei isometrischen Kennzahl-Icons in
   `components/BrickIcons.jsx`
 - Entwürfe mit Begründungen: `docs/design-2.0-mockup.html` (Gesamtbild) und
   `docs/statistikleiste-varianten.html` (sechs Varianten der Kennzahlenleiste,
-  umgesetzt war **A — eine Zeile**; seit 1.2.0 entfernt, die Zahlen stehen im Dashboard)
+  umgesetzt war **A — eine Zeile**; seit 1.2.0 entfernt, die Zahlen stehen im Dashboard),
+  `docs/mockup-galerie-status-rueckseite.html` (Galerie-Karte)
+- ⚠ **Mockups mit echten Sammlungsdaten (Preise, Set-Namen) nie committen** — das Repo ist
+  öffentlich. In die `.gitignore` eintragen wie `docs/mockup-preis-pro-stein.html`
 
 ## Screenshots für die README
 

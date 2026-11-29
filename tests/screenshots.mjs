@@ -5,11 +5,13 @@
  * nimmt also weder Fenster noch Maus. Eine Sitzung fuer alle Bilder: ein Login je Bild lief
  * frueher nach fuenf Kontexten in einen Timeout. Theme ueber localStorage plus reload().
  *
- *   BH_USER=<benutzer> BH_PASS=<passwort> node screenshots.mjs
+ *   BH_URL=<adresse> BH_USER=<benutzer> BH_PASS=<passwort> node screenshots.mjs
  *
- * Aendert nichts in der Datenbank. Der angezeigte Benutzername landet unten in der
- * Seitenleiste - fuer die README einen temporaeren Benutzer mit neutralem Namen nehmen.
- * pdf-export.png und schilder.png zeigen erzeugte PDFs und bleiben unberuehrt.
+ * Das Repo ist oeffentlich: NUR gegen eine Wegwerf-Instanz mit erfundenen Demo-Daten laufen lassen,
+ * nie gegen die echte Sammlung (Set-Namen, Anzahlen, Preise, Benutzernamen waeren sonst zu sehen).
+ * Aendert nichts in der Datenbank. BH_SET = ID des Sets fuer Bearbeiten und Bildeditor (dessen
+ * Frontcover-Original sollte ein Foto sein), BH_HERSTELLER = Hersteller im Kasten „Preis pro Stein".
+ * pdf-export.png und schilder.png zeigen erzeugte PDFs und entstehen nicht hier.
  */
 import { chromium } from 'playwright'
 import { fileURLToPath } from 'node:url'
@@ -18,6 +20,8 @@ import path from 'node:path'
 const URL = process.env.BH_URL || 'http://localhost:5173'
 const NUTZER = process.env.BH_USER
 const PASS = process.env.BH_PASS
+const SET = process.env.BH_SET || '1'
+const HERSTELLER = process.env.BH_HERSTELLER || ''
 const ZIEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'docs', 'screenshots')
 
 if (!NUTZER || !PASS) {
@@ -73,7 +77,7 @@ try {
   await gehe('/dashboard')
   await bild('dashboard.png')
   const kasten = page.locator('section', { has: page.locator('[role="tablist"][aria-label="Steinart"]') })
-  await page.getByRole('button', { name: /^Mould King/ }).first().click()
+  if (HERSTELLER) await page.getByRole('button', { name: new RegExp('^' + HERSTELLER) }).first().click()
   await kasten.scrollIntoViewIfNeeded()
   await bild('dashboard-preis-pro-stein.png', { clip: await kasten.boundingBox() })
 
@@ -104,6 +108,31 @@ try {
   await bild('box-inventory.png')
   await gehe('/labels')
   await bild('labels.png')
+
+  // Set bearbeiten: Grunddaten, Bilder, Upload-Auswahl, Bildeditor
+  await gehe(`/sets/${SET}/edit`)
+  await bild('set-edit.png')
+  await page.getByRole('heading', { name: /^Bilder/ }).scrollIntoViewIfNeeded()
+  await page.mouse.wheel(0, 200)
+  await bild('set-edit-bilder.png')
+  await page.getByRole('button', { name: 'Bearbeiten', exact: true }).nth(1).click()
+  await page.getByText('Vorhandenes Bild bearbeiten').waitFor()
+  await bild('set-edit-upload.png')
+  await page.getByRole('button', { name: 'Abbrechen' }).last().click()
+  await page.getByRole('button', { name: 'Bearbeiten', exact: true }).first().click()
+  await page.getByText('Vorhandenes Bild bearbeiten').click()
+  await page.getByText('Vorschau generieren').waitFor()
+  // Ohne Anstoss bleibt die Leinwand leer: einmal zoomen, dann zurueck auf 100 %
+  await page.getByRole('button', { name: '+', exact: true }).click()
+  await page.getByRole('button', { name: 'Reset', exact: true }).click()
+  await page.waitForTimeout(800)
+  await bild('image-editor.png')
+  await page.getByRole('button', { name: 'Abbrechen' }).last().click()
+
+  await gehe('/users')
+  await bild('users.png')
+  await gehe('/backup')
+  await bild('backup.png')
 } finally {
   await page.evaluate(() => localStorage.setItem('brickhub-sets-ansicht', 'tabelle')).catch(() => {})
   await browser.close()

@@ -115,10 +115,18 @@ export function Sidebar() {
 
   const initialen = (user?.username || '?').slice(0, 2).toUpperCase()
 
+  /* Ab md steht die Leiste fest im Bildschirm (sticky, genau eine Bildschirmhoehe).
+     Ohne das zieht der Flex-Container in App.jsx sie auf die Hoehe der Seite: Bei
+     langen Seiten (Dashboard mit „Preis pro Stein“, Galerie) wanderte der Fuss mit
+     Konto, Dunkelmodus und Abmelden bis ans Seitenende. Reicht die Hoehe nicht,
+     scrollt nur die Navigation (min-h-0 + overflow-y-auto am <nav>).
+     `h-dvh`, nicht `h-screen`: Mobil-Browser rechnen sonst die Adressleiste mit.
+     `shrink-0`, damit die Breite im Flex-Container nicht nachgibt. */
   return (
     <aside
-      className={`flex min-h-0 flex-col border-b border-rail-line bg-rail text-rail-ink
-        md:border-r md:border-b-0 ${eng ? 'md:w-[62px]' : 'md:w-[234px]'}`}
+      className={`flex min-h-0 shrink-0 flex-col border-b border-rail-line bg-rail text-rail-ink
+        md:sticky md:top-0 md:h-dvh md:border-r md:border-b-0
+        ${eng ? 'md:w-[62px]' : 'md:w-[234px]'}`}
     >
       {/* Kopf */}
       <div

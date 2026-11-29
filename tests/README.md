@@ -72,3 +72,8 @@ Echtdaten, keine Testaccounts.
 - Die Neuerungen aus 1.2.0 außer den Dashboard-Icons: Dashboard-Links, Cover-Schieber,
   Filter in der Adresse, Galerie-Fußzeile, „Mein Konto“ mit Passwort-Dialog und das stille
   Erneuern der Anmeldung nach 15 Minuten — das gehört in die Handprobe
+- Die Neuerungen aus 1.3.0: Cover-Schieber unter „Neue Sets“, Umdrehen der Galerie-Karte,
+  Status-Auswahl auf der Galerie-Karte, Umschalter Vorder-/Rückseite und Pfeiltasten in der
+  Vergrößerung, Kasten „Preis pro Stein“ im Dashboard — ebenfalls Handprobe. Die Vergrößerung
+  prüft er nur über `img[alt="Vorderseite"]`; hat das erste Set kein bearbeitetes Frontcover,
+  meldet er dort fälschlich FAIL

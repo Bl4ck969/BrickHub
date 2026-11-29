@@ -191,14 +191,21 @@ alles steht in `frontend/src/index.css`:
 - **Schrift**: Archivo (Überschriften und Zahlen), IBM Plex Sans (Oberfläche),
   IBM Plex Mono (Herstellernummern — das sind Codes)
 - **Steinart-Farben** kommen aus `src/lib/stein.js`, damit dieselbe Farbe überall
-  dieselbe Steinart meint. Nicht dupliziert werden
+  dieselbe Steinart meint. Nicht dupliziert werden.
+  ⚠ Standard (`--bh-s1`) und Diamond (`--bh-s2`) sind auch bei normalem Sehen kaum
+  unterscheidbar (Farbprüfung 29.11.2026) — Steinart nie nur über Farbe zeigen, immer mit Namen
+- **Cover-Größe** S/M/L: `lib/coverStufen.js` + `components/CoverSchieber.jsx`, ein gemeinsamer
+  gemerkter Wert für „Sets" und „Neue Sets"
 - **Dunkelmodus** hängt an der Klasse `dark` auf `<html>`, gesetzt vom Startskript aus
   gemerkter Wahl oder Systemeinstellung
 - Icons: `@heroicons/react` v2 (outline); die drei isometrischen Kennzahl-Icons in
   `components/BrickIcons.jsx`
 - Entwürfe mit Begründungen: `docs/design-2.0-mockup.html` (Gesamtbild) und
   `docs/statistikleiste-varianten.html` (sechs Varianten der Kennzahlenleiste,
-  umgesetzt war **A — eine Zeile**; seit 1.2.0 entfernt, die Zahlen stehen im Dashboard)
+  umgesetzt war **A — eine Zeile**; seit 1.2.0 entfernt, die Zahlen stehen im Dashboard),
+  `docs/mockup-galerie-status-rueckseite.html` (Galerie-Karte)
+- ⚠ **Mockups mit echten Sammlungsdaten (Preise, Set-Namen) nie committen** — das Repo ist
+  öffentlich. In die `.gitignore` eintragen wie `docs/mockup-preis-pro-stein.html`
 
 ## Screenshots für die README
 
@@ -206,8 +213,14 @@ Liegen in `docs/screenshots/`. Die der **Weboberfläche** wurden am 12.09.2026 a
 2.0 neu aufgenommen; `pdf-export.png` und `schilder.png` zeigen erzeugte **PDFs**
 und bleiben unverändert, solange `pdf_service.py` sich nicht ändert.
 
-Aufgenommen mit Playwright aus `tests/` (nutzt den installierten Edge). Muster:
-anmelden, navigieren, `page.screenshot()`. Zwei Dinge, die dabei Zeit gekostet haben:
+Seit 29.11.2026 per Skript: `cd tests && BH_USER=… BH_PASS=… node screenshots.mjs`
+(beide Server, kopflos mit dem installierten Edge). Es nimmt Dashboard, Sets, Galerie,
+Dunkelmodus, Neue Sets, Lagerung, Inventur, Schilder und Login auf; Bildeditor, Bearbeiten,
+Benutzer und Backup noch nicht. Der Benutzername steht unten in der Seitenleiste, deshalb
+einen temporären Benutzer mit neutralem Namen (z. B. `Admin`) nehmen. Was dabei Zeit gekostet hat:
+
+- **Nur auf sichtbare Bilder warten.** Cover haben `loading="lazy"`; Bilder außerhalb
+  des Bildschirms laden nie, und ein Warten auf alle Bilder hängt endlos.
 
 - **Ein Login je Screenshot ist zu fragil** — nach fünf Kontexten lief der
   nächste in einen Timeout. Eine Sitzung nehmen und darin navigieren; das Theme

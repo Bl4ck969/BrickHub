@@ -46,3 +46,6 @@ u2net/
 
 # Temporäre Skripte
 take-screenshots.mjs
+
+# Mockups mit echten Sammlungsdaten (Preise, Set-Namen) - nicht ins oeffentliche Repo
+docs/mockup-preis-pro-stein.html

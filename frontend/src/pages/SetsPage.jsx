@@ -772,10 +772,12 @@ function GalerieKarte({ s, kiste, isAdmin, coverUrl, onZoom, onStatus, onEdit })
           {hatRueckseite && seite(s.backcover_thumbnail, s.backcover_edited, 'Rückseite', true)}
         </div>
 
+        {/* Breite begrenzt, damit lange Steinarten („Standard, beleuchtet“) bei Cover-Größe „klein“
+            (~190 px Karte) nicht unter das Status-Etikett rechts laufen; der volle Name steht im title. */}
         {s.stone_size && (
-          <span className={`${GLAS} top-2 left-2`}>
-            <span className="h-1.5 w-1.5 rounded-xs" style={{ background: steinFarbe(s.stone_size) }} />
-            {s.stone_size}
+          <span className={`${GLAS} top-2 left-2 max-w-[calc(100%-6.5rem)]`} title={s.stone_size}>
+            <span className="h-1.5 w-1.5 shrink-0 rounded-xs" style={{ background: steinFarbe(s.stone_size) }} />
+            <span className="truncate">{s.stone_size}</span>
           </span>
         )}
 

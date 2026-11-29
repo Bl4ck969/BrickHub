@@ -46,20 +46,31 @@ Es geht rund um das Thema **Klemmbausteine** und dessen Inventarisierung. Wer vi
 ### Anmeldung
 ![Login](docs/screenshots/login.png)
 
+### Dashboard – die Sammlung in Zahlen
+![Dashboard](docs/screenshots/dashboard.png)
+
+Jede Kachel und jeder Balken führt per Klick auf die passend gefilterten Sets.
+
+### Preis pro Stein nach Hersteller
+![Preis pro Stein](docs/screenshots/dashboard-preis-pro-stein.png)
+
+Steinart oben wählen, Hersteller links – rechts jedes Set in Cent pro Stein, mit dem
+Durchschnitt des Herstellers und der ganzen Sammlung.
+
 ### Set-Übersicht – die Tabelle
 ![Sets](docs/screenshots/sets-overview.png)
 
 Vorder- und Rückseite stehen nebeneinander, Status und Kiste sind direkt in der
-Zeile änderbar. Alle elf sortierbaren Spalten zeigen das auch an.
-
-> Die Screenshots zeigen noch Version 1.1: die Kennzahlen-Leiste über der Tabelle gibt
-> es seit 1.2 nicht mehr (die Zahlen stehen im Dashboard), und die Galerie hat inzwischen
-> Status-Etiketten und einen Wende-Knopf für die Rückseite.
+Zeile änderbar. Der Schieber oben rechts stellt die Cover-Größe.
 
 ### Galerie-Ansicht
 ![Galerie](docs/screenshots/sets-galerie.png)
 
-Dieselbe Sammlung als Cover-Raster – umschaltbar in der Kopfleiste.
+Dieselbe Sammlung als Cover-Raster – mit Steinart und Status auf jedem Cover.
+„↻ Rückseite“ dreht eine Karte um (im Bild die zweite).
+
+### Neue Sets – was noch nicht gebaut ist
+![Neue Sets](docs/screenshots/neue-sets.png)
 
 ### Dunkelmodus
 ![Dunkelmodus](docs/screenshots/sets-overview-dark.png)

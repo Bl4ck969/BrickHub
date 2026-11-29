@@ -213,8 +213,14 @@ Liegen in `docs/screenshots/`. Die der **Weboberfläche** wurden am 12.09.2026 a
 2.0 neu aufgenommen; `pdf-export.png` und `schilder.png` zeigen erzeugte **PDFs**
 und bleiben unverändert, solange `pdf_service.py` sich nicht ändert.
 
-Aufgenommen mit Playwright aus `tests/` (nutzt den installierten Edge). Muster:
-anmelden, navigieren, `page.screenshot()`. Zwei Dinge, die dabei Zeit gekostet haben:
+Seit 29.11.2026 per Skript: `cd tests && BH_USER=… BH_PASS=… node screenshots.mjs`
+(beide Server, kopflos mit dem installierten Edge). Es nimmt Dashboard, Sets, Galerie,
+Dunkelmodus, Neue Sets, Lagerung, Inventur, Schilder und Login auf; Bildeditor, Bearbeiten,
+Benutzer und Backup noch nicht. Der Benutzername steht unten in der Seitenleiste, deshalb
+einen temporären Benutzer mit neutralem Namen (z. B. `Admin`) nehmen. Was dabei Zeit gekostet hat:
+
+- **Nur auf sichtbare Bilder warten.** Cover haben `loading="lazy"`; Bilder außerhalb
+  des Bildschirms laden nie, und ein Warten auf alle Bilder hängt endlos.
 
 - **Ein Login je Screenshot ist zu fragil** — nach fünf Kontexten lief der
   nächste in einen Timeout. Eine Sitzung nehmen und darin navigieren; das Theme

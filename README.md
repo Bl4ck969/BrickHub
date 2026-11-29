@@ -18,7 +18,9 @@ Es geht rund um das Thema **Klemmbausteine** und dessen Inventarisierung. Wer vi
 
 **BrickHub** löst genau dieses Problem. Es ist eine selbst gehostete Inventar-Webanwendung, mit der du:
 
-- alle deine Sets mit Bildern, Teilezahl, Status und Kategorien erfasst
+- alle deine Sets mit Bildern, Teilezahl, Status und Kategorien erfasst – als Tabelle oder als Cover-Galerie
+- im Dashboard deine Sammlung in Zahlen siehst: Wert, Steine, Status, Hersteller und Preis pro Stein
+- unter „Neue Sets“ siehst, was noch nicht gebaut ist, und dir per Zufall das nächste Set aussuchen lässt
 - Kisten und Lagerorte verwaltest und Sets diesen zuordnest
 - automatisch beschriftete PDF-Einlagerungsschilder für einzelne Tüten und Platten generierst
 - Frontcover- und Backcover-Fotos hochlädst, perspektivkorrigierst und freistellt
@@ -44,11 +46,15 @@ Es geht rund um das Thema **Klemmbausteine** und dessen Inventarisierung. Wer vi
 ### Anmeldung
 ![Login](docs/screenshots/login.png)
 
-### Set-Übersicht – Kennzahlen, Verteilung nach Steinart und die Tabelle
+### Set-Übersicht – die Tabelle
 ![Sets](docs/screenshots/sets-overview.png)
 
 Vorder- und Rückseite stehen nebeneinander, Status und Kiste sind direkt in der
 Zeile änderbar. Alle elf sortierbaren Spalten zeigen das auch an.
+
+> Die Screenshots zeigen noch Version 1.1: die Kennzahlen-Leiste über der Tabelle gibt
+> es seit 1.2 nicht mehr (die Zahlen stehen im Dashboard), und die Galerie hat inzwischen
+> Status-Etiketten und einen Wende-Knopf für die Rückseite.
 
 ### Galerie-Ansicht
 ![Galerie](docs/screenshots/sets-galerie.png)
@@ -100,15 +106,28 @@ Der Füllstand steht als Noppenreihe: eine Noppe je 10 Prozent.
 
 ## Funktionsumfang
 
+### Dashboard
+
+Die Startseite zeigt die Sammlung in Zahlen: Anzahl Sets, Steine, Gesamtwert und Durchschnitt, die Verteilung nach Steinart und Status, die zehn häufigsten Hersteller sowie das größte, kleinste, teuerste und günstigste Set. Jeder Eintrag ist klickbar und öffnet die Sets-Übersicht passend gefiltert.
+
+**Preis pro Stein nach Hersteller**: Ein Umschalter wählt die Steinart (oder alle), links steht eine scrollbare Herstellerliste mit Suche und Sortierung, rechts ein Balkendiagramm in Cent pro Stein – entweder alle Hersteller im Vergleich oder die einzelnen Sets eines Herstellers. Die Durchschnitte sind gewichtet (Gesamtpreis ÷ Gesamtsteine). Die Steinarten werden getrennt, weil Diamond-Steine pro Stein viel billiger sind als Standard-Steine.
+
 ### Set-Verwaltung
 
-Die Hauptansicht zeigt alle Klemmbausteinsets in einer sortierbaren Tabelle mit Front- und Backcover-Thumbnails. Über der Tabelle bieten fünf Summary-Karten mit Icons einen schnellen Überblick: Anzahl Sets, Gesamtteile, Gesamtwert sowie zwei Steinart-Statistiken mit farbigem gestapeltem Balken und 2-spaltiger Legende (Sets nach Steinart / Teile nach Steinart). Gleiche Steinarten haben in beiden Karten immer dieselbe Farbe. Die Statistikansicht lässt sich per Klick ein- und ausblenden.
+Die Sets-Übersicht zeigt alle Klemmbausteinsets wahlweise als sortierbare **Tabelle** mit Front- und Backcover oder als **Galerie** aus Cover-Karten. Ein Schieber stellt die Cover klein, mittel oder groß; die Wahl gilt auch für „Neue Sets“ und wird gemerkt.
 
 - **CRUD-Operationen**: Sets anlegen, bearbeiten, löschen mit allen relevanten Daten (Name, Hersteller, Artikelnummer, Teilezahl, Steingröße, Kategorie, Unterkategorie, Preis, Status, Anmerkungen)
 - **Inline-Bearbeitung**: Status, Tütenanzahl, Plattenanzahl, Kistenzuordnung und Anmerkungen lassen sich direkt in der Tabellenansicht ändern – ohne die Bearbeitungsseite öffnen zu müssen
-- **Sortierung & Filterung**: Alle Spalten sind sortierbar (TanStack Table). Filterbar nach Status, Steinart, Hersteller, Kategorie und Unterkategorie. Volltextsuche über Name, Hersteller und Kategorie
+- **Galerie**: Jede Karte zeigt Steinart und Status als Etikett, eine farbige Statuskante, die Kiste mit Füllstand, den OneDrive-Link und (für Admins) einen Bearbeiten-Knopf. Der Knopf „↻ Rückseite“ dreht die Karte um; Admins ändern den Status direkt auf der Karte
+- **Bildvergrößerung**: Ein Klick aufs Cover zeigt es groß, mit Umschalter zwischen Vorder- und Rückseite (auch per Pfeiltasten)
+- **Sortierung & Filterung**: Alle Spalten sind sortierbar (TanStack Table). Filterbar nach Status, Steinart, Hersteller, Kategorie und Unterkategorie. Volltextsuche über Name, Hersteller und Kategorie. Suche, Filter und Sortierung stehen in der Adresse – Zurück-Taste und Lesezeichen führen in dieselbe Ansicht
 - **Import/Export**: Sets als JSON exportieren und importieren (max. 1.000 Sets pro Import), PDF-Setliste generieren
 - **Toast-Benachrichtigungen**: Alle Aktionen (Speichern, Löschen, Fehler) werden als farbige Toast-Meldungen angezeigt
+- **Hell- und Dunkelmodus**: folgt der Systemeinstellung, der Schalter in der Seitenleiste überschreibt sie
+
+### Neue Sets
+
+Listet alle Sets mit Status „Neu“, also alles, was noch nicht gebaut ist – mit Suche und demselben Cover-Schieber wie die Sets-Übersicht. Der Knopf **„Zufälliges Set auswählen“** schlägt ein Set vor; mit „Jetzt bauen!“ wechselt es auf „Im Bau“.
 
 ### Tüten- und Platten-System
 
@@ -168,7 +187,7 @@ Die Schilder werden ausgedruckt und in die Tüten/an die Platten geheftet, damit
 
 Jedes Set kann ein Front- und Backcover-Bild haben. Der Upload-Prozess beinhaltet:
 
-1. **Bild hochladen**: Foto der Verpackung (Vorder- oder Rückseite) – per Dateiauswahl, Drag & Drop oder Strg+V aus der Zwischenablage
+1. **Bild hochladen**: Foto der Verpackung (Vorder- oder Rückseite) – per Dateiauswahl, Drag & Drop, Strg+V aus der Zwischenablage oder auf Handy und Tablet direkt mit der Rückkamera
 2. **Automatische Eckenerkennung**: OpenCV erkennt die Kanten der Verpackung (6 verschiedene Canny-Edge-Strategien)
 3. **Manuelles Feintuning**: Im interaktiven ImageEditor können die 4 Eckpunkte per Drag & Drop korrigiert werden. Unterstützt Mausrad-Zoom und Pan.
 4. **Perspektivkorrektur**: Das Bild wird entzerrt (Perspektivtransformation)
@@ -192,8 +211,11 @@ Vollständiges Daten-Backup als ZIP-Archiv – schützt vor Datenverlust bei Fes
 
 - **Rollenbasiert**: Admin- und Leser-Rollen. Leser können Sets ansehen und durchsuchen. Admins können Sets anlegen/bearbeiten/löschen, Kisten verwalten und Benutzer administrieren.
 - **Sichere Authentifizierung**: bcrypt (12 Runden) Passwort-Hashing + JWT (HS256) in HTTP-only Cookies
+- **7 Tage angemeldet bleiben**: Das Anmelde-Cookie gilt nur 15 Minuten und wird im Hintergrund still erneuert; wer BrickHub mindestens einmal pro Woche öffnet, bleibt angemeldet. Abmelden beendet die Sitzung auch auf dem Server; ein Passwortwechsel meldet alle anderen Geräte ab
+- **Schutz gegen fremde Seiten**: Ändernde Anfragen von einer anderen Seite (auch von einem anderen Port derselben Adresse) werden abgewiesen
 - **Erster Start**: Setup-Seite zur Erstellung des ersten Admin-Accounts
-- **Passwort ändern/zurücksetzen**: Eigenes Passwort ändern, Admins können Passwörter anderer User zurücksetzen
+- **Mein Konto**: Unter „Benutzer“ ändert jeder sein eigenes Passwort; Admins können Passwörter anderer Benutzer zurücksetzen
+- **Passwort vergessen**: Zurücksetzen über die eigenen Sicherheitsfragen
 
 ### OneDrive-Verknüpfung
 
@@ -217,7 +239,7 @@ Sets können mit OneDrive-Ordnern verknüpft werden, um z.B. Bauanleitungen, Fot
 | Komponente | Technologie |
 |---|---|
 | **Backend** | Python 3.12+ · FastAPI · SQLAlchemy 2.0 · SQLite |
-| **Frontend** | React 19 · Vite 8 · Tailwind CSS 3 · TanStack Table v8 |
+| **Frontend** | React 19 · Vite 8 · Tailwind CSS 4 · react-router 8 · TanStack Table v8 |
 | **Auth** | bcrypt · python-jose (JWT/HS256) · HTTP-only Cookies |
 | **Bildverarbeitung** | OpenCV · Pillow · rembg (u2net) |
 | **PDF** | ReportLab (Canvas API + Platypus) |
@@ -247,16 +269,18 @@ BrickHub/
 ├── frontend/
 │   ├── public/                  # Statische Assets (Logo, Icons)
 │   ├── src/
-│   │   ├── App.jsx              # Router-Setup (React Router v7, Lazy Loading)
-│   │   ├── api/client.js        # Axios API-Client (authApi, setsApi, boxesApi, imagesApi, labelsApi, settingsApi)
-│   │   ├── components/          # Wiederverwendbare Komponenten (Navbar, Modal, ImageEditor, OneDriveIcon, ProtectedRoute)
+│   │   ├── App.jsx              # Router-Setup (react-router 8, Lazy Loading)
+│   │   ├── index.css            # Tailwind 4 + Design-Tokens (hell/dunkel), keine tailwind.config.js
+│   │   ├── api/client.js        # Axios API-Client (authApi, setsApi, boxesApi, imagesApi, labelsApi, settingsApi, ...)
+│   │   ├── components/          # Sidebar, PageShell, AuthShell, Modal, ImageEditor, CoverSchieber, PreisProStein, ...
 │   │   ├── hooks/
 │   │   │   ├── useAuth.jsx      # Auth-Context + Hook
+│   │   │   ├── useTheme.jsx     # Hell-/Dunkelmodus
 │   │   │   └── useToast.jsx     # Toast-Benachrichtigungen (success/error/warning/info)
-│   │   └── pages/               # Seitenkomponenten (Sets, AddEditSet, Storage, Labels, BoxInventory, Users, Backup, ...)
+│   │   ├── lib/                 # Steinart-Farben, Cover-Stufen, Fehlertexte
+│   │   └── pages/               # Dashboard, Sets, NewSets, AddEditSet, Storage, Labels, BoxInventory, Users, Backup, ...
 │   ├── package.json
-│   ├── vite.config.js           # Dev-Proxy (/api → localhost:8000)
-│   └── tailwind.config.js
+│   └── vite.config.js           # Dev-Proxy (/api → localhost:8000)
 ├── docs/
 │   ├── installation-dev.md      # Einrichtung Entwicklungsumgebung (Windows)
 │   ├── installation-docker.md   # Docker-Installation (Unraid, Heimserver)
@@ -320,7 +344,7 @@ Für Unraid-Nutzer liegt ein fertiges Docker-Template bei: [`BrickHub-unraid-tem
 - **Multi-Stage Build**: Node.js baut das Frontend, Python bedient alles
 - **Non-root User**: Container läuft als `brickhub` (UID 1000) – kein Root-Zugriff
 - **Persistente Daten**: `data/` (DB + Uploads + .env), `export/` (PDFs) und `backup/` (automatische Backups) werden als Volumes gemountet
-- **Health Check**: `GET /api/health` alle 30 Sekunden
+- **Health Check**: `GET /api/health` alle 30 Sekunden; geprüft wird die JSON-Antwort, nicht nur der Statuscode
 - **Memory Limit**: 4 GB (wegen rembg/onnxruntime)
 - **RAM-Optimierung**: NullPool, glibc-Malloc-Tuning, gc.collect() → Idle ~150–200 MB
 - **Restart Policy**: `unless-stopped`
@@ -333,9 +357,9 @@ Alle API-Endpoints liegen unter `/api/`. Vollständige interaktive Dokumentation
 
 | Bereich | Endpoints | Beschreibung |
 |---|---|---|
-| **Auth** | `POST /api/auth/login`, `/logout`, `/status`, `/setup` | Anmeldung, Abmeldung, Status, Ersteinrichtung |
-| **Users** | `GET/POST/PATCH/DELETE /api/users/` | Benutzerverwaltung (nur Admin) |
-| **Sets** | `GET/POST/PUT/DELETE /api/sets/`, `PATCH .../inline` | Set-CRUD + Inline-Bearbeitung |
+| **Auth** | `POST /api/auth/login`, `/refresh`, `/logout`, `/register-first-admin`, `/change-password`, `/forgot-password/...`, `GET /status`, `/me` | Anmeldung, stille Erneuerung, Abmeldung, Ersteinrichtung, Passwort ändern/vergessen |
+| **Users** | `GET/POST/PATCH/DELETE /api/users/` | Benutzerverwaltung (Admin; andere sehen nur ihr eigenes Konto) |
+| **Sets** | `GET/POST/PUT/DELETE /api/sets/`, `PATCH .../inline`, `PATCH .../status`, `GET /statistik`, `GET/POST .../export/json`, `/import/json` | Set-CRUD, Inline-Bearbeitung, Dashboard-Zahlen, JSON-Export/Import |
 | **Boxes** | `GET/POST/PUT/DELETE /api/boxes/` | Kistenverwaltung |
 | **Images** | `POST /api/images/upload`, `/transform`, `/finalize`, `/redetect` | Bildverarbeitung-Pipeline |
 | **Labels** | `POST /api/labels/set-list`, `/set-labels` | PDF-Generierung |

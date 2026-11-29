@@ -43,6 +43,8 @@ Es geht rund um das Thema **Klemmbausteine** und dessen Inventarisierung. Wer vi
 
 ## Screenshots
 
+Alle Bilder zeigen eine **erfundene Demo-Sammlung** – Hersteller, Sets, Anzahlen, Preise und Cover sind ausgedacht.
+
 ### Anmeldung
 ![Login](docs/screenshots/login.png)
 

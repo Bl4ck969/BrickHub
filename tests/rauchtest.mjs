@@ -100,7 +100,8 @@ try {
   if (await cover.count()) {
     await cover.click()
     await page.waitForTimeout(700)
-    ;(await page.locator('img[alt="Cover"]').count())
+    // Seit 1.3.0 zeigt die Vergrößerung Vorder- und Rückseite; das alt nennt die Seite (SetsPage.jsx, CoverModal)
+    ;(await page.locator('img[alt="Vorderseite"]').count())
       ? ok('Bild-Vergrößerung öffnet')
       : fail('Bild-Vergrößerung öffnet')
     await page.locator('body').click({ position: { x: 5, y: 5 } }).catch(() => {})

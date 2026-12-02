@@ -8,7 +8,7 @@ const client = axios.create({
   baseURL: API_BASE,
   withCredentials: true, // Send HTTP-only cookies
   // Zeitgrenze: hängt der Server, wartet die Oberfläche nicht endlos. Bewusst großzügig,
-  // weil Bild-Finalisierung (rembg), PDF-Export und Backup-Import legitim lange dauern.
+  // weil Schnell-Upload (rembg), PDF-Export und Backup-Import legitim lange dauern.
   // Netz-/Zeitfehler übersetzt lib/fehler.js (fehlerText) in deutschen Text.
   timeout: 300000,
 })
@@ -113,16 +113,21 @@ export const imagesApi = {
       headers: { 'Content-Type': 'multipart/form-data' },
     })
   },
-  uploadRaw: (setId, side, file) => {
+  // Cover-Editor 2.0: Das Bild rechnet der Browser. Der Server sucht nur Ecken
+  // (speichert dabei nichts) und legt Bild, Original und Rezept ab.
+  ecken: (blob) => {
     const form = new FormData()
-    form.append('file', file)
-    return client.post(`/api/images/upload-raw/${setId}/${side}`, form, {
+    form.append('file', blob, 'vorschau.jpg')
+    return client.post('/api/images/ecken', form, {
       headers: { 'Content-Type': 'multipart/form-data' },
     })
   },
-  preview: (setId, side, data) => client.post(`/api/images/preview/${setId}/${side}`, data),
-  finalize: (setId, side, data = {}) => client.post(`/api/images/finalize/${setId}/${side}`, data),
-  redetect: (setId, side) => client.post(`/api/images/redetect/${setId}/${side}`),
+  bearbeitung: (setId, side) => client.get(`/api/images/bearbeitung/${setId}/${side}`),
+  // Als Blob über den Client (nicht `fetch`): Ist das Zugangs-Cookie abgelaufen, erneuert der Interceptor die Sitzung.
+  datei: (path) => client.get('/api/images/file', { params: { path }, responseType: 'blob' }),
+  speichern: (setId, side, form) => client.post(`/api/images/speichern/${setId}/${side}`, form, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+  }),
   fileUrl: (path) => `${API_BASE}/api/images/file?path=${encodeURIComponent(path)}`,
   ollamaStatus: () => client.get('/api/images/ollama/status'),
 }

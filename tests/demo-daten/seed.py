@@ -10,7 +10,9 @@ Alle Hersteller, Set-Namen, Nummern, Anzahlen, Preise und Cover sind erfunden; d
 Skript selbst. Es legt Benutzer, Kisten und Sets ueber die API an und schreibt die Cover als PNG nach
 BH_DEMO_BILDER (Standard: Temp-Ordner). Abgelegt werden sie danach im Container mit cover-ablegen.py -
 der Weg ueber /api/images/upload laeuft durch rembg und braucht ~40 s je Bild.
-Set 2 bekommt zusaetzlich ein "Foto" (foto.jpg) fuer den Bildeditor: per /api/images/upload-raw.
+Set 2 bekommt zusaetzlich ein "Foto" (foto.jpg) fuer den Bildeditor: per POST /api/images/speichern/2/frontcover
+mit den Feldern bild UND quelle = foto.jpg, ohne rezept. Ohne gespeicherten Zustand sucht der Editor beim
+Oeffnen ("Vorhandenes Bild bearbeiten") die Ecken selbst.
 """
 import io, math, os, random, sys, tempfile
 from pathlib import Path

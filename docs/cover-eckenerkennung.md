@@ -88,6 +88,9 @@ Rückfall, Entscheidung Andreas). Das Entzerren mit den Ecken bleibt, wie es war
   Drehen setzt Ecken, ändert aber `erkennung` nicht.
 - `ecken: null` = nichts gefunden. Unter der Schwelle wird der Vorschlag trotzdem
   gespeichert — genau diese Fälle braucht der Messplatz.
+- Die Suche beim Öffnen sperrt „Übernehmen“ nicht (erstes Laden von opencv.js kann auf
+  schwacher Leitung dauern). ⚠ Wer übernimmt, bevor sie antwortet, speichert **ohne**
+  `erkennung` — diese Fälle fehlen in den Nutzungsdaten. Nur die Suche per Knopf sperrt.
 - Liegt außerhalb des Verlaufs: Rückgängig löscht ihn nicht. Der erste Vorschlag bleibt;
   „Vorhandenes Bild bearbeiten“ behält den gespeicherten (`erkennungAusZustand`).
 - Der Server prüft das Feld (`_pruefe_erkennung` in `image_service.py`): genau diese vier

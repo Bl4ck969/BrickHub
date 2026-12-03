@@ -165,6 +165,11 @@ export default function CoverEditor({
   const [eckenSuche, setEckenSuche] = useState(null)
   /** Vorschlag der Eckenerkennung → `rezept.erkennung` beim Übernehmen (außerhalb des Verlaufs: Rückgängig löscht ihn nicht). */
   const [erkennung, setErkennung] = useState(startErkennung ?? null)
+  // Die Suche beim Öffnen hält „Übernehmen“ NICHT auf: Beim ersten Foto lädt der
+  // Worker erst opencv.js (4,5 MB, bis 30 s Zeitlimit auf schwacher Leitung). Wer
+  // vorher übernimmt, speichert ohne Vorschlag. Nur die Suche per Knopf sperrt.
+  const [sucheVonSelbst, setSucheVonSelbst] = useState(false)
+  const knopfSucheLaeuft = eckenSuche === 'laeuft' && !sucheVonSelbst
   const steuerung = useRef(null)
 
   const rezept = verlauf.jetzt
@@ -358,7 +363,7 @@ export default function CoverEditor({
 
   // ── Übernehmen: dasselbe Rezept in voller Auflösung ──
   const uebernehmen = async () => {
-    if (!quelle || beschaeftigt || !eckenOk || eckenSuche === 'laeuft') return
+    if (!quelle || beschaeftigt || !eckenOk || knopfSucheLaeuft) return
     setRechnet(true)
     setExportFehler(null)
     let teile
@@ -402,6 +407,7 @@ export default function CoverEditor({
     const stand = begradigt
     const imOriginal = drehung === 0 && !spiegeln && begradigen === 0
     setEckenSuche('laeuft')
+    setSucheVonSelbst(automatisch)
     try {
       const bild = stand.getContext('2d').getImageData(0, 0, stand.width, stand.height)
       const erkennung = await onEckenSuchen(bild)
@@ -936,7 +942,7 @@ export default function CoverEditor({
         <button
           type="button"
           onClick={() => void uebernehmen()}
-          disabled={!quelle || beschaeftigt || !eckenOk || eckenSuche === 'laeuft'}
+          disabled={!quelle || beschaeftigt || !eckenOk || knopfSucheLaeuft}
           className={`inline-flex items-center justify-center gap-1.5 rounded-lg bg-rail-accent px-3.5 text-sm font-semibold text-rail transition-colors hover:brightness-110 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white ${
             touch ? 'h-11' : 'h-9'
           }`}

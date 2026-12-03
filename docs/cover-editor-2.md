@@ -34,7 +34,7 @@ Der Server rechnet kein Bild mehr. Er:
   (Spalte `<seite>_corners`, keine Migration).
 - liefert zum erneuten Bearbeiten Original und Zustand (`GET /api/images/bearbeitung/{id}/{seite}`).
 
-Der Schnell-Upload (`POST /api/images/upload`, rembg) bleibt unverändert.
+`POST /api/images/upload` (rembg) bleibt unverändert, hat aber keinen Aufrufer in der Oberfläche.
 
 **Alte Zustände** (`{"corners": [[x, y] in Pixeln], "rotation": Grad}` des Editors bis 1.3.x) rechnet der
 Browser beim Öffnen um (`zustandZuRezept`); gespeichert wird danach das Rezept.

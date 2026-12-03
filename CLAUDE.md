@@ -154,7 +154,7 @@ Ergebnis laufen durch dieselbe Rechnung. Der Server prüft, verkleinert und legt
    (Ecken in Pixeln + Drehung, bis 1.3.x) rechnet der Browser um
 5. DB speichert 6 Pfade pro Set: `{front,back}cover_{original,edited,thumbnail}`, das Rezept in `{seite}_corners`
 
-⚠ Der Schnell-Upload (`POST /api/images/upload`) läuft weiter über rembg im Server — nur der Editor rechnet im Browser.
+⚠ `POST /api/images/upload` (rembg im Server) besteht noch, hat aber **keinen Aufrufer in der Oberfläche** — einen Schnell-Upload gibt es nicht. Der Editor rechnet im Browser.
 
 ### PDF-Generierung
 

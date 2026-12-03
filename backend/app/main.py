@@ -81,7 +81,7 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
 app = FastAPI(
     title="BrickHub API",
     description="Klemmbausteinset-Inventarisierung",
-    version="1.3.2",
+    version="1.4.0",
     # API-Dokumentation in Produktion deaktivieren (kein Angriffsflächen-Exposé)
     docs_url=None if _is_production else "/docs",
     redoc_url=None if _is_production else "/redoc",

@@ -50,7 +50,8 @@ Rückfall, Entscheidung Andreas). Das Entzerren mit den Ecken bleibt, wie es war
   die Antwort auf das Worker-Skript (`/assets/eckenWorker-<hash>.js`) eine eigene CSP
   mit `'unsafe-eval'` (`SecurityHeadersMiddleware` in `backend/app/main.py`) — ein
   Worker gilt nach der CSP **seiner** Antwort, nicht nach der der Seite. Die Seite
-  bleibt ohne `'unsafe-eval'`. Benennt man den Worker um, die Regel mitziehen.
+  bleibt ohne `'unsafe-eval'`. Benennt man den Worker um, die Regel mitziehen — ein
+  Wächter im `Dockerfile` (`ls dist/assets/eckenWorker-*.js`) bricht sonst den Bau.
   Das Wasm steckt als data-URI in opencv.js (kein Nachladen, kein `connect-src` nötig).
 - ⚠ **opencv.js 5.x ist „thenable“** und löst mit sich selbst auf: `await cv` hängt
   für immer. Nach dem ersten `then` die Eigenschaft löschen (Worker und Test tun es).

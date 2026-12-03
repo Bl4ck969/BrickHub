@@ -148,7 +148,7 @@ Ergebnis laufen durch dieselbe Rechnung. Der Server prüft, verkleinert und legt
 `docs/cover-editor-2.md`.
 
 1. `ImageEditor.jsx` (Startfenster) → `CoverEditor.jsx` (Editor, Module in `lib/coverEditor/`)
-2. Ecken: `POST /api/images/ecken` mit dem gedrehten Vorschaubild → relative Ecken (speichert nichts)
+2. Ecken: im Browser (Web Worker + opencv.js, eigene Worker-CSP) → `docs/cover-eckenerkennung.md`
 3. Übernehmen → `POST /api/images/speichern/{id}/{seite}`: Ergebnis, Rezept, bei neuem Foto das Original (≤3000 px)
 4. Erneut bearbeiten → `GET /api/images/bearbeitung/{id}/{seite}`: Original + Zustand. Alte Zustände
    (Ecken in Pixeln + Drehung, bis 1.3.x) rechnet der Browser um

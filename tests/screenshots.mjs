@@ -121,12 +121,14 @@ try {
   await page.getByRole('button', { name: 'Abbrechen' }).last().click()
   await page.getByRole('button', { name: 'Bearbeiten', exact: true }).first().click()
   await page.getByText('Vorhandenes Bild bearbeiten').click()
-  await page.getByText('Vorschau generieren').waitFor()
-  // Ohne Anstoss bleibt die Leinwand leer: einmal zoomen, dann zurueck auf 100 %
-  await page.getByRole('button', { name: '+', exact: true }).click()
-  await page.getByRole('button', { name: 'Reset', exact: true }).click()
+  // Cover-Editor 2.0: rechnet im Browser; ohne gespeicherten Zustand sucht er die Ecken selbst
+  await page.getByRole('button', { name: 'Übernehmen' }).waitFor()
+  // Bild geladen und Ecken-Suche fertig: der Knopf zeigt wieder „Automatisch“ statt „Sucht …“
+  await page.getByText('Sucht …').first().waitFor({ state: 'detached', timeout: 15000 }).catch(() => {})
+  await page.getByText('Automatisch', { exact: true }).first().waitFor()
   await page.waitForTimeout(800)
   await bild('image-editor.png')
+  await page.getByRole('button', { name: 'Abbrechen' }).first().click()  // zurueck ins Startfenster
   await page.getByRole('button', { name: 'Abbrechen' }).last().click()
 
   await gehe('/users')

@@ -23,7 +23,7 @@ Es geht rund um das Thema **Klemmbausteine** und dessen Inventarisierung. Wer vi
 - unter „Neue Sets“ siehst, was noch nicht gebaut ist, und dir per Zufall das nächste Set aussuchen lässt
 - Kisten und Lagerorte verwaltest und Sets diesen zuordnest
 - automatisch beschriftete PDF-Einlagerungsschilder für einzelne Tüten und Platten generierst
-- Frontcover- und Backcover-Fotos hochlädst, perspektivkorrigierst und freistellt
+- Frontcover- und Backcover-Fotos hochlädst, entzerrst, zuschneidest und in Licht und Farbe anpasst
 - ein vollständiges Backup deines Inventars erstellen und wiederherstellen kannst
 - Sets optional mit OneDrive-Ordnern (z.B. für Bauanleitungen) verknüpfst
 
@@ -198,17 +198,19 @@ Die Schilder werden ausgedruckt und in die Tüten/an die Platten geheftet, damit
 
 ### Bildverarbeitung
 
-Jedes Set kann ein Front- und Backcover-Bild haben. Der Upload-Prozess beinhaltet:
+Jedes Set kann ein Front- und Backcover-Bild haben. Der Cover-Editor rechnet das Bild direkt im Browser –
+die Vorschau ist genau das Ergebnis:
 
 1. **Bild hochladen**: Foto der Verpackung (Vorder- oder Rückseite) – per Dateiauswahl, Drag & Drop, Strg+V aus der Zwischenablage oder auf Handy und Tablet direkt mit der Rückkamera
-2. **Automatische Eckenerkennung**: OpenCV erkennt die Kanten der Verpackung (6 verschiedene Canny-Edge-Strategien)
-3. **Manuelles Feintuning**: Im interaktiven ImageEditor können die 4 Eckpunkte per Drag & Drop korrigiert werden. Unterstützt Mausrad-Zoom und Pan.
-4. **Perspektivkorrektur**: Das Bild wird entzerrt (Perspektivtransformation)
-5. **Helligkeit/Farbe anpassen**: Optional über Slider
-6. **Hintergrundentfernung**: rembg entfernt automatisch den Hintergrund (u2net-Modell)
-7. **Skalierung + Thumbnail**: Finales Bild wird skaliert, Thumbnail generiert
+2. **Automatische Eckenerkennung**: OpenCV sucht die Kanten der Verpackung (auch später per Knopf „Automatisch“)
+3. **Ecken im Ergebnis ziehen**: Die vier Ecken und Kantenmitten werden im entzerrten Bild nachgezogen, mit Lupe, Zoom und Verschieben
+4. **Drehen, Spiegeln, Begradigen, Zuschneiden** (frei oder im Seitenverhältnis des Bildes)
+5. **Licht & Farbe**: Helligkeit, Kontrast, Schatten (auch automatisch), Sättigung, Wärme, Tönung, Weißabgleich per Pipette und einzelne Farbtöne
+6. **Rückgängig/Wiederholen** für jeden Schritt; Taste V zeigt das Original
 
-Bereits verarbeitete Bilder können jederzeit erneut bearbeitet werden, ohne das Original neu hochladen zu müssen.
+Beim Speichern legt der Server das Ergebnis, ein Vorschaubild und das Original (höchstens 3000 px) ab. Mit
+„Vorhandenes Bild bearbeiten“ öffnet sich das Original mit allen Einstellungen wie zuletzt.
+Der Schnell-Upload ohne Editor stellt das Bild weiterhin mit rembg frei.
 
 ### Backup & Restore
 
@@ -374,7 +376,7 @@ Alle API-Endpoints liegen unter `/api/`. Vollständige interaktive Dokumentation
 | **Users** | `GET/POST/PATCH/DELETE /api/users/` | Benutzerverwaltung (Admin; andere sehen nur ihr eigenes Konto) |
 | **Sets** | `GET/POST/PUT/DELETE /api/sets/`, `PATCH .../inline`, `PATCH .../status`, `GET /statistik`, `GET/POST .../export/json`, `/import/json` | Set-CRUD, Inline-Bearbeitung, Dashboard-Zahlen, JSON-Export/Import |
 | **Boxes** | `GET/POST/PUT/DELETE /api/boxes/` | Kistenverwaltung |
-| **Images** | `POST /api/images/upload`, `/transform`, `/finalize`, `/redetect` | Bildverarbeitung-Pipeline |
+| **Images** | `POST /api/images/upload`, `/ecken`, `/speichern/{id}/{seite}`, `GET /bearbeitung/{id}/{seite}` | Schnell-Upload; Cover-Editor (Bild rechnet der Browser) |
 | **Labels** | `POST /api/labels/set-list`, `/set-labels` | PDF-Generierung |
 | **Settings** | `GET /api/settings/`, `PUT /api/settings/{key}` | App-Einstellungen (OneDrive-Basis-URL etc.) |
 | **Backup** | `POST /api/backup/export/start`, `GET .../progress/{id}`, `GET .../download/{id}` | Backup exportieren (SSE-Fortschritt, nur Admin) |

@@ -1,18 +1,23 @@
 """
-Image processing pipeline:
+Bildverarbeitung.
 
-Auto-Modus (Legacy):
-1. Save original → 2. rembg Background-Removal → 3. Alpha-Dilatation
-→ 4. Crop → 5. Weiß-Hintergrund → 6. Farbnormalisierung → 7. Skalierung → 8. Thumbnail
+Cover-Editor 2.0 (seit Häppchen 5, 02.12.2026): Das Bild rechnet der BROWSER
+(Drehen, Begradigen, Ecken/Perspektive, Zuschnitt, Licht & Farbe — eine Formel
+für Vorschau und Ergebnis). Der Server
+- erkennt auf Wunsch die Ecken einer Schachtel (`erkenne_ecken_bytes`, speichert nichts),
+- prüft, verkleinert und legt ab (`speichere_bearbeitung`): Bild ≤1920/1080,
+  Vorschaubild ≤400, Original ≤3000 px ohne Metadaten. Das Rezept steht in der DB.
 
-Semi-automatischer 2-Phasen-Workflow:
-Phase 1: Upload → Auto-Corner-Detection → Manuelle Ecken-Korrektur → Perspektivkorrektur + Rotation → Preview
-Phase 2: rembg + Farbnormalisierung + Skalierung + Thumbnail → Finales Bild
+Auto-Modus (Legacy, `/api/images/upload`, ohne Aufrufer im Frontend):
+Original → rembg → Alpha-Dilatation → Crop → Weiß → Farbnormalisierung → Skalierung → Thumbnail
 """
 import gc
 import io
+import json
 import logging
+import os
 import re
+import uuid
 from pathlib import Path
 from PIL import Image, ImageEnhance, ImageFilter, ImageOps
 import numpy as np
@@ -203,50 +208,28 @@ def _scale_to_target(image: Image.Image) -> Image.Image:
     return canvas
 
 
-def save_original(
-    file_bytes: bytes,
-    side: str,
-    manufacturer: str,
-    set_name: str,
-    set_id: int | None = None,
-) -> dict:
-    """Speichert Rohbild und gibt Pfad + Dimensionen zurück.
-
-    Wendet EXIF-Rotation an, damit die gespeicherte Datei und die
-    gemeldeten Dimensionen mit der Browser-Anzeige übereinstimmen.
-    """
-    image_dir = get_image_dir(manufacturer, set_name)
-    original_filename = _make_filename("Original", side, manufacturer, set_name, set_id=set_id)
-    original_path = image_dir / original_filename
-
-    # EXIF-Rotation anwenden (Browser dreht automatisch, PIL/OpenCV nicht)
-    image = Image.open(io.BytesIO(file_bytes))
-    image = ImageOps.exif_transpose(image)
-    # PNG mit Alpha-Kanal (RGBA/LA/P) → RGB konvertieren, da JPEG kein Alpha unterstützt
-    if image.mode in ("RGBA", "LA", "P"):
-        image = image.convert("RGB")
-    w, h = image.size
-
-    # Transponiertes Bild speichern (nicht die Roh-Bytes!)
-    image.save(str(original_path), "JPEG", quality=95)
-
-    return {
-        "original_path": str(original_path).replace("\\", "/"),
-        "width": w,
-        "height": h,
-    }
+def erkenne_ecken_bytes(file_bytes: bytes) -> list[dict] | None:
+    """Ecken einer Schachtel im Bild, RELATIV (0..1) in der Reihenfolge OL, OR, UR, UL
+    — dieselbe Form wie `ecken` im Rezept des Editors. Speichert nichts.
+    Der Editor schickt das schon gedrehte/begradigte Vorschaubild (≤1600 px)."""
+    arr = np.frombuffer(file_bytes, dtype=np.uint8)
+    img = cv2.imdecode(arr, cv2.IMREAD_COLOR)
+    if img is None:
+        return None
+    h, w = img.shape[:2]
+    pts = _erkenne_ecken(img)
+    if pts is None:
+        return None
+    klemme = lambda v: min(1.0, max(0.0, float(v)))  # noqa: E731
+    return [{"x": klemme(x / w), "y": klemme(y / h)} for x, y in pts]
 
 
-def detect_corners(image_path: str) -> list | None:
+def _erkenne_ecken(img) -> list | None:
     """
     Auto-Erkennung der 4 Verpackungsecken via OpenCV.
     Probiert mehrere Strategien (verschiedene Canny-Schwellwerte, Farbkanäle).
-    Gibt 4 Eckpunkte [[x,y], ...] zurück (TL, TR, BR, BL) oder None.
+    Gibt 4 Eckpunkte [[x,y], ...] in Pixeln zurück (TL, TR, BR, BL) oder None.
     """
-    img = cv2.imread(image_path)
-    if img is None:
-        return None
-
     h, w = img.shape[:2]
     img_area = w * h
 
@@ -367,114 +350,105 @@ def _order_points(pts: list) -> list:
     return [p.tolist() for p in sorted_pts]
 
 
-def apply_perspective_transform(image_path: str, corners: list) -> str:
-    """
-    Perspektivkorrektur via cv2.getPerspectiveTransform + warpPerspective.
-    corners = [[x1,y1], [x2,y2], [x3,y3], [x4,y4]] in Reihenfolge TL, TR, BR, BL.
-    Speichert als Preview-Datei und gibt Pfad zurück.
-    """
-    img = cv2.imread(image_path)
-    if img is None:
-        raise ValueError(f"Bild nicht lesbar: {image_path}")
+# ── Cover-Editor 2.0: Ablage ────────────────────────────────────────────────
 
-    pts = np.array(corners, dtype=np.float32)
-
-    # Zielgröße aus den Ecken berechnen
-    width_top = np.linalg.norm(pts[1] - pts[0])
-    width_bottom = np.linalg.norm(pts[2] - pts[3])
-    height_left = np.linalg.norm(pts[3] - pts[0])
-    height_right = np.linalg.norm(pts[2] - pts[1])
-
-    max_width = int(max(width_top, width_bottom))
-    max_height = int(max(height_left, height_right))
-
-    dst = np.array([
-        [0, 0],
-        [max_width - 1, 0],
-        [max_width - 1, max_height - 1],
-        [0, max_height - 1],
-    ], dtype=np.float32)
-
-    matrix = cv2.getPerspectiveTransform(pts, dst)
-    warped = cv2.warpPerspective(img, matrix, (max_width, max_height),
-                                  flags=cv2.INTER_LANCZOS4,
-                                  borderMode=cv2.BORDER_REPLICATE)
-
-    # Preview speichern im selben Verzeichnis
-    src = Path(image_path)
-    preview_path = src.parent / src.name.replace("Original", "Preview")
-    cv2.imwrite(str(preview_path), warped)
-
-    return str(preview_path).replace("\\", "/")
+QUELLE_MAX_KANTE = 3000          # lange Kante des abgelegten Originals (wie im Editor)
+REZEPT_MAX_BYTES = 32_000        # ein Rezept ist ~1 KB; mehr ist kein Rezept
+_REZEPT_UNGUELTIG = "Die Bearbeitung (Rezept) ist ungültig"
 
 
-def apply_rotation(image_path: str, angle_degrees: float) -> str:
-    """
-    Rotiert Bild um angle_degrees.
-    Konvention: positiv = im Uhrzeigersinn (wie CSS rotate()).
-    PIL nutzt die umgekehrte Konvention, daher wird der Winkel negiert.
-    """
-    image = Image.open(image_path)
-    rotated = image.rotate(-angle_degrees, expand=True, fillcolor=(255, 255, 255),
-                           resample=Image.BICUBIC)
+def pruefe_rezept(text: str) -> str:
+    """Rezept aus dem Editor: muss ein JSON-Objekt sein und klein bleiben. Der Inhalt
+    wird nicht ausgewertet — gelesen wird er nur vom Editor, der Fremdes selbst
+    vorsichtig einliest (`rezeptAusSpeicher`). Gibt kompaktes JSON zurück."""
+    if len(text.encode("utf-8")) > REZEPT_MAX_BYTES:
+        raise ImageRejected(_REZEPT_UNGUELTIG)
+    def _keine_konstante(_name):  # NaN/Infinity: für JSON.parse im Browser ungültig
+        raise ValueError("keine Zahl")
 
-    src = Path(image_path)
-    # Falls Dateiname "Original" enthält, Preview daraus machen
-    name = src.name.replace("Original", "Preview")
-    if name == src.name:
-        # Bereits ein Preview – überschreiben
-        name = src.name
-    preview_path = src.parent / name
-    rotated.save(str(preview_path), "JPEG", quality=95)
-
-    return str(preview_path).replace("\\", "/")
+    try:
+        obj = json.loads(text, parse_constant=_keine_konstante)
+        if not isinstance(obj, dict):
+            raise ValueError("kein Objekt")
+        # ensure_ascii (Standard): ein einzelnes Ersatzzeichen wie \ud800 bleibt als Escape
+        # stehen - SQLite wiese es als Text sonst ab (500 erst nach dem Schreiben der Dateien).
+        return json.dumps(obj, separators=(",", ":"), allow_nan=False)
+    except (ValueError, TypeError, RecursionError):  # RecursionError: tief verschachtelt
+        raise ImageRejected(_REZEPT_UNGUELTIG)
 
 
-def finalize_image(
-    image_path: str,
+def _als_rgb(file_bytes: bytes) -> Image.Image:
+    """Geprüftes Bild öffnen, EXIF-Drehung anwenden, nach RGB (JPEG kennt kein Alpha)."""
+    image = Image.open(io.BytesIO(file_bytes))
+    image = ImageOps.exif_transpose(image)
+    if image.mode != "RGB":
+        image = image.convert("RGB")
+    return image
+
+
+def _jpeg_bytes(image: Image.Image, quality: int) -> bytes:
+    """Ohne `exif=`/`icc_profile=` schreibt Pillow keine Metadaten (kein GPS, keine Kamera)."""
+    buf = io.BytesIO()
+    image.save(buf, "JPEG", quality=quality)
+    return buf.getvalue()
+
+
+def speichere_bearbeitung(
+    bild_bytes: bytes,
+    quelle_bytes: bytes | None,
     side: str,
     manufacturer: str,
     set_name: str,
-    brightness: float = 1.05,
-    saturation: float = 1.05,
-    set_id: int | None = None,
-) -> dict[str, str]:
-    """
-    Finalisierung: Skalierung → Farbnormalisierung → Thumbnail.
-    Arbeitet auf der Preview-Datei (nach Perspektivkorrektur/Rotation).
-    Skaliert proportional ohne weißen Rand (aspect-ratio bleibt erhalten).
-    """
-    image = Image.open(image_path).convert("RGB")
-    image_dir = get_image_dir(manufacturer, set_name)
-    edited_filename = _make_filename("Bearbeitet", side, manufacturer, set_name, set_id=set_id)
-    thumb_filename = _make_filename("Thumbmail", side, manufacturer, set_name, set_id=set_id)
+    set_id: int,
+) -> dict:
+    """Legt das im Browser berechnete Bild (verkleinert) samt Vorschaubild ab und,
+    falls mitgeschickt, das Original (≤3000 px, Q90, ohne Metadaten).
 
-    # Proportional skalieren (kein weißes Padding)
-    w, h = image.size
-    target = EDITED_PORTRAIT_SIZE if h > w else EDITED_LANDSCAPE_SIZE
-    image.thumbnail(target, Image.LANCZOS)
-    edited = image
-    # Dann Farbnormalisierung auf dem kleinen Bild (schnell)
-    edited = _normalize_colors(edited, brightness=brightness, saturation=saturation)
-
-    edited_path = image_dir / edited_filename
-    edited.save(str(edited_path), "JPEG", quality=90)
-
-    thumb = edited.copy()
+    Erst wird ALLES im Speicher erzeugt, dann geschrieben: über Zwischendateien und
+    `os.replace`, damit keine halb geschriebene Datei entsteht. (Nicht alles-oder-nichts:
+    scheitert danach der DB-Commit, liegen die neuen Dateien schon unter dem Set-Namen.)
+    Gibt relative Pfade zurück: edited, thumbnail, original (None ohne Quelle)."""
+    try:
+        bild = _als_rgb(bild_bytes)
+    except (OSError, SyntaxError, ValueError):  # Kopf gültig, Rest abgeschnitten/kaputt
+        raise ImageRejected("Das Bild ist beschädigt oder unvollständig")
+    w, h = bild.size
+    bild.thumbnail(EDITED_PORTRAIT_SIZE if h > w else EDITED_LANDSCAPE_SIZE, Image.LANCZOS)
+    daten = {"Bearbeitet": _jpeg_bytes(bild, 90)}
+    thumb = bild.copy()
     thumb.thumbnail(THUMB_MAX_SIZE, Image.LANCZOS)
-    thumb_path = image_dir / thumb_filename
-    thumb.save(str(thumb_path), "JPEG", quality=85)
+    daten["Thumbmail"] = _jpeg_bytes(thumb, 85)
+    del bild, thumb
+    if quelle_bytes is not None:
+        try:
+            quelle = _als_rgb(quelle_bytes)
+        except (OSError, SyntaxError, ValueError):
+            raise ImageRejected("Das Original ist beschädigt oder unvollständig")
+        quelle.thumbnail((QUELLE_MAX_KANTE, QUELLE_MAX_KANTE), Image.LANCZOS)
+        daten["Original"] = _jpeg_bytes(quelle, 90)
+        del quelle
+    gc.collect()
+
+    image_dir = get_image_dir(manufacturer, set_name)
+    ziele = {v: image_dir / _make_filename(v, side, manufacturer, set_name, set_id=set_id) for v in daten}
+    zwischen = {v: ziel.with_name(f".{uuid.uuid4().hex}.tmp") for v, ziel in ziele.items()}
+    try:
+        for v, inhalt in daten.items():
+            zwischen[v].write_bytes(inhalt)
+        for v in daten:
+            os.replace(zwischen[v], ziele[v])
+    finally:
+        for z in zwischen.values():
+            z.unlink(missing_ok=True)
 
     def rel(p: Path) -> str:
         return str(p).replace("\\", "/")
 
-    result = {
-        "edited": rel(edited_path),
-        "thumbnail": rel(thumb_path),
+    return {
+        "edited": rel(ziele["Bearbeitet"]),
+        "thumbnail": rel(ziele["Thumbmail"]),
+        "original": rel(ziele["Original"]) if "Original" in ziele else None,
     }
-    del image, edited, thumb
-    gc.collect()
-    return result
 
 
 def process_image(

@@ -24,6 +24,6 @@
   und „Jetzt sichern“ (`backup_scheduler._create_backup`) prüfen ihn nicht.
 - `components/ErrorBoundary.jsx`: eine Grenze um den Inhalt neben der Seitenleiste (setzt sich beim
   Seitenwechsel zurück), eine äußere für Seiten ohne Seitenleiste.
-- `api/client.js`: Zeitgrenze 300 s – bewusst großzügig, weil Bild-Finalisierung (rembg), PDF-Export und
+- `api/client.js`: Zeitgrenze 300 s – bewusst großzügig, weil Schnell-Upload (rembg), PDF-Export und
   Backup-Import legitim lange dauern. Ausnahme `backupApi.startImport`: `timeout: 0` (Upload einer ~600-MB-Sicherung).
   Die Backup-Fortschritts-Verbindung (SSE) läuft nicht über axios.

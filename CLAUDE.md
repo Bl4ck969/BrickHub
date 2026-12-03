@@ -59,7 +59,7 @@ auf „Update" klicken. Maßgeblich ist dort das **Template**, nicht `docker-com
 cd frontend && npx eslint src/
 ```
 
-`npx eslint src/` meldet aktuell **21 Errors und 5 Warnings** — Bestand, kein Ergebnis
+`npx eslint src/` meldet aktuell **19 Errors und 6 Warnings** (Stand 02.12.2026) — Bestand, kein Ergebnis
 der letzten Änderung. Die Zahl ist seit dem Sprung auf **eslint 10** (12.09.2026) höher:
 `eslint-plugin-react-hooks` 7.x bringt die React-Compiler-Regeln `static-components`,
 `set-state-in-effect`, `purity`, `immutability` und `incompatible-library` mit, die
@@ -141,28 +141,20 @@ Monorepo mit getrenntem Python-Backend und React-Frontend. In Produktion (Docker
 > Fehler, sondern der fehlende Auth-Call. Wer eine UI-Änderung prüfen will, braucht beide
 > Server — ein reiner `npm run preview` zeigt nie mehr als den Spinner.
 
-### Datenfluss Bilder
+### Datenfluss Bilder (Cover-Editor 2.0, seit 02.12.2026)
 
-1. Upload-Raw → `save_original()` → Auto-Eckenerkennung (`detect_corners` via OpenCV)
-2. User platziert Ecken im `ImageEditor.jsx` Canvas
-3. Preview → `apply_perspective_transform()` + optional `apply_rotation()`
-4. Finalize → `finalize_image()`: rembg Hintergrundentfernung → Skalierung → Thumbnail
-5. DB speichert 6 Pfade pro Set: `{front,back}cover_{original,edited,thumbnail}`
+Das Bild rechnet der **Browser** aus einem Rezept (reine Daten, relative Koordinaten); Vorschau und
+Ergebnis laufen durch dieselbe Rechnung. Der Server prüft, verkleinert und legt ab. Ausführlich:
+`docs/cover-editor-2.md`.
 
-> ⚠ **Der Editor zeichnet beim Öffnen nichts, wenn das Bild kleiner ist als der
-> verfügbare Platz** (gemessen 12.09.2026, besteht schon vor dem Design-Umbau).
-> `baseScale` startet auf `1`; im `img.onload` wird
-> `s = Math.min(verfügbar/Breite, verfügbar/Höhe, 1)` berechnet. Passt das Bild
-> vollständig hinein, ist `s` **exakt 1** — `setBaseScale(1)` auf den bereits
-> gesetzten Wert löst **kein Rerender** aus, und
-> `useEffect(() => drawCanvas(), [corners, scale, drawCanvas])` läuft nie.
-> Die Leinwand bleibt leer, bis man Zoom oder Rotation anfasst.
->
-> Gerechnet: ein 600×450-Original ergibt `s = 1` (kaputt), ein Handyfoto
-> 3024×4032 ergibt `s = 0,127` (läuft). Deshalb fällt es im Alltag kaum auf —
-> abfotografierte Verpackungen sind groß. **Fix wäre, `drawCanvas()` im `onload`
-> direkt anzustoßen**, statt sich auf das Rerender durch `setBaseScale` zu verlassen.
-> Noch offen.
+1. `ImageEditor.jsx` (Startfenster) → `CoverEditor.jsx` (Editor, Module in `lib/coverEditor/`)
+2. Ecken: `POST /api/images/ecken` mit dem gedrehten Vorschaubild → relative Ecken (speichert nichts)
+3. Übernehmen → `POST /api/images/speichern/{id}/{seite}`: Ergebnis, Rezept, bei neuem Foto das Original (≤3000 px)
+4. Erneut bearbeiten → `GET /api/images/bearbeitung/{id}/{seite}`: Original + Zustand. Alte Zustände
+   (Ecken in Pixeln + Drehung, bis 1.3.x) rechnet der Browser um
+5. DB speichert 6 Pfade pro Set: `{front,back}cover_{original,edited,thumbnail}`, das Rezept in `{seite}_corners`
+
+⚠ Der Schnell-Upload (`POST /api/images/upload`) läuft weiter über rembg im Server — nur der Editor rechnet im Browser.
 
 ### PDF-Generierung
 
@@ -196,6 +188,7 @@ alles steht in `frontend/src/index.css`:
   unterscheidbar (Farbprüfung 29.11.2026) — Steinart nie nur über Farbe zeigen, immer mit Namen
 - **Cover-Größe** S/M/L: `lib/coverStufen.js` + `components/CoverSchieber.jsx`, ein gemeinsamer
   gemerkter Wert für „Sets" und „Neue Sets"
+- **Cover-Editor** ist in beiden Modi dunkel wie die Seitenleiste (`rail-*`-Tokens, siehe `docs/cover-editor-2.md`)
 - **Dunkelmodus** hängt an der Klasse `dark` auf `<html>`, gesetzt vom Startskript aus
   gemerkter Wahl oder Systemeinstellung
 - Icons: `@heroicons/react` v2 (outline); die drei isometrischen Kennzahl-Icons in
@@ -215,7 +208,7 @@ alle 18 Bilder aus einer Wegwerf-Instanz (eigener Container/Volume/Port, nie Ent
 
 1. Image bauen, Container auf z. B. `127.0.0.1:18095` mit eigenen Volumes und Marke `de.brickhub.testinstanz`
 2. `python -I tests/demo-daten/seed.py <pw>` (44 erfundene Sets, Kisten, Benutzer `Admin`, Cover-PNGs),
-   dann `tests/demo-daten/cover-ablegen.py` im Container (Anleitung im Kopf), Foto für Set 2 per `upload-raw`
+   dann `tests/demo-daten/cover-ablegen.py` im Container (Anleitung im Kopf), Foto für Set 2 per `/api/images/speichern` (Anleitung in `seed.py`)
 3. `cd tests && BH_URL=… BH_USER=Admin BH_PASS=… BH_SET=2 BH_HERSTELLER=Steinwerk node screenshots.mjs`
    (kopflos mit Edge, alle Seiten außer den beiden PDFs)
 4. PDFs (`/api/labels/sets-list`, `/api/labels/generate`) mit `node tests/pdf-bild.mjs` aufnehmen und zuschneiden
@@ -227,8 +220,6 @@ alle 18 Bilder aus einer Wegwerf-Instanz (eigener Container/Volume/Port, nie Ent
 - **Ein Login je Screenshot ist zu fragil** — nach fünf Kontexten lief der
   nächste in einen Timeout. Eine Sitzung nehmen und darin navigieren; das Theme
   über `localStorage` plus `reload()` umschalten.
-- **Der Bildeditor braucht einen Anstoß**, sonst bleibt die Leinwand leer (siehe
-  Warnung unter „Datenfluss Bilder“): Zoom „+“ klicken, dann „Reset“ auf 100 %.
 
 ## Docker-Image
 

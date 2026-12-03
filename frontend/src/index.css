@@ -181,6 +181,16 @@ layer(base);
   --color-rail-ink: #e7edf6;
   --color-rail-ink-2: #93a6c0;
   --color-rail-accent: #f0b429;
+  /* Cover-Editor (Vollbild): in beiden Modi dunkel wie die Seitenleiste,
+     Toene aus dem Dunkel-Satz (`.dark`). Nicht semantisch umschlagen lassen. */
+  --color-rail-ground: #0c121d;
+  --color-rail-2: #1a2435;
+  --color-rail-3: #202c40;
+  --color-rail-line-2: #3d5576;
+  --color-rail-ink-3: #6b7d94;
+  /* Fehlermeldung im (immer dunklen) Cover-Editor */
+  --color-rail-crit: #5c1d1d;
+  --color-rail-crit-ink: #ffd9d9;
 
   --font-display: Archivo, system-ui, sans-serif;
   --font-sans: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;

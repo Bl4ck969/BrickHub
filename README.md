@@ -210,7 +210,7 @@ die Vorschau ist genau das Ergebnis:
 
 Beim Speichern legt der Server das Ergebnis, ein Vorschaubild und das Original (höchstens 3000 px) ab. Mit
 „Vorhandenes Bild bearbeiten“ öffnet sich das Original mit allen Einstellungen wie zuletzt.
-Der Schnell-Upload ohne Editor stellt das Bild weiterhin mit rembg frei.
+Der ältere Endpunkt `POST /api/images/upload` (Freistellen mit rembg im Server) besteht noch, wird von der Oberfläche aber nicht genutzt.
 
 ### Backup & Restore
 
@@ -376,7 +376,7 @@ Alle API-Endpoints liegen unter `/api/`. Vollständige interaktive Dokumentation
 | **Users** | `GET/POST/PATCH/DELETE /api/users/` | Benutzerverwaltung (Admin; andere sehen nur ihr eigenes Konto) |
 | **Sets** | `GET/POST/PUT/DELETE /api/sets/`, `PATCH .../inline`, `PATCH .../status`, `GET /statistik`, `GET/POST .../export/json`, `/import/json` | Set-CRUD, Inline-Bearbeitung, Dashboard-Zahlen, JSON-Export/Import |
 | **Boxes** | `GET/POST/PUT/DELETE /api/boxes/` | Kistenverwaltung |
-| **Images** | `POST /api/images/upload`, `/ecken`, `/speichern/{id}/{seite}`, `GET /bearbeitung/{id}/{seite}` | Schnell-Upload; Cover-Editor (Bild rechnet der Browser) |
+| **Images** | `POST /api/images/upload`, `/ecken`, `/speichern/{id}/{seite}`, `GET /bearbeitung/{id}/{seite}` | Freistellen per API (ohne Aufrufer in der Oberfläche); Cover-Editor (Bild rechnet der Browser) |
 | **Labels** | `POST /api/labels/set-list`, `/set-labels` | PDF-Generierung |
 | **Settings** | `GET /api/settings/`, `PUT /api/settings/{key}` | App-Einstellungen (OneDrive-Basis-URL etc.) |
 | **Backup** | `POST /api/backup/export/start`, `GET .../progress/{id}`, `GET .../download/{id}` | Backup exportieren (SSE-Fortschritt, nur Admin) |

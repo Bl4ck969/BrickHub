@@ -96,7 +96,7 @@ export function ImageEditor({ open, onClose, setId, side, existingOriginalPath, 
         // Braucht die Bildgröße (alter Zustand in Pixeln) — der Editor ruft es beim Laden.
         startRezept: (b, h) => zustandZuRezept(zustand, b, h),
         neuesFoto: false,
-        // Ein Original ohne gespeicherten Zustand (z. B. per Schnell-Upload abgelegt): Ecken suchen
+        // Ein Original ohne gespeicherten Zustand (z. B. per API oder Import abgelegt): Ecken suchen
         eckenBeimStart: !zustand,
       })
     } catch (err) {

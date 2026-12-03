@@ -53,7 +53,7 @@ Rückfall, Entscheidung Andreas). Das Entzerren mit den Ecken bleibt, wie es war
   bleibt ohne `'unsafe-eval'`. Benennt man den Worker um, die Regel mitziehen — ein
   Wächter im `Dockerfile` (`ls dist/assets/eckenWorker-*.js`) bricht sonst den Bau.
   Das Wasm steckt als data-URI in opencv.js (kein Nachladen, kein `connect-src` nötig).
-  Laut Release-Review 1.4.0 (03.12.2026) versucht opencv.js zuerst `fetch(data:…)`; `connect-src 'self'` blockt das
+  Laut Release-Review 1.3.3 (03.12.2026) versucht opencv.js zuerst `fetch(data:…)`; `connect-src 'self'` blockt das
   (Konsole: „Refused to connect to 'data:…'“), danach greift der Rückfall ohne fetch. Die Meldung ist harmlos –
   **nicht** `data:` in die CSP aufnehmen. Ein echter Ausfall steht als `[Eckenerkennung] ausgefallen` in der Konsole.
 - ⚠ **opencv.js 5.x ist „thenable“** und löst mit sich selbst auf: `await cv` hängt

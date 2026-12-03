@@ -178,7 +178,7 @@ export function zustandZuRezept(text, b, h) {
 /**
  * Antwort der automatischen Eckenerkennung (relativ 0..1, OL, OR, UR, UL) →
  * Viereck fürs Rezept. Über Kreuz oder unvollständig = nichts gefunden.
- * Häppchen 6 (Erkennung im Browser) liefert dieselbe Form.
+ * Letzte Prüfung der Ecken aus `eckenErkennung/` (BH-16), bevor sie ins Rezept gehen.
  */
 export function eckenAusErkennung(w) {
   const v = viereck(w)

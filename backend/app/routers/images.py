@@ -8,7 +8,7 @@ from app.database import get_db
 from app.models.user import User
 from app.models.set_model import BrickSet
 from app.services.image_service import (
-    process_image, erkenne_ecken_bytes, speichere_bearbeitung, pruefe_rezept,
+    process_image, speichere_bearbeitung, pruefe_rezept,
     delete_set_images, validate_image_bytes, ImageRejected,
 )
 from app.services.ollama_service import check_ollama_connection
@@ -127,16 +127,8 @@ async def upload_image(
     }
 
 
-@router.post("/ecken")
-async def ecken_erkennen(
-    file: UploadFile = File(...),
-    _: User = Depends(require_admin),
-):
-    """Ecken einer Schachtel finden (relativ 0..1, OL/OR/UR/UL). Speichert nichts —
-    der Editor schickt sein gedrehtes Vorschaubild und setzt die Ecken ins Rezept.
-    Häppchen 6 (Erkennung im Browser) kann diesen Aufruf ersetzen."""
-    file_bytes = await _read_file_with_limit(file)
-    return {"ecken": erkenne_ecken_bytes(file_bytes)}
+# `POST /ecken` (Eckenerkennung in Python) ist mit BH-16 (03.12.2026) entfallen —
+# die Erkennung läuft im Browser (docs/cover-eckenerkennung.md).
 
 
 @router.get("/bearbeitung/{set_id}/{side}")

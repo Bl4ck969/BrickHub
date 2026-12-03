@@ -16,8 +16,6 @@ from datetime import datetime
 from pathlib import Path
 from unittest import mock
 
-import cv2
-import numpy as np
 import pytest
 from fastapi.testclient import TestClient
 from PIL import Image
@@ -194,6 +192,41 @@ def test_rezept_mit_einzelnem_ersatzzeichen_bleibt_speicherbar(client, set_id):
     assert chr(92) + "ud800" in _set(set_id).frontcover_corners
 
 
+# ── rezept.erkennung (BH-16): Vorschlag der Eckenerkennung als Nutzungsdaten ──
+
+ERKENNUNG = {
+    "ecken": [{"x": 0.12, "y": 0.08}, {"x": 0.9, "y": 0.1}, {"x": 0.88, "y": 0.92}, {"x": 0.1, "y": 0.9}],
+    "guete": 0.91, "verfahren": "v5", "stand": "4147643",
+}
+
+
+@pytest.mark.parametrize("erkennung", [ERKENNUNG, {**ERKENNUNG, "ecken": None, "guete": 0.0}],
+                         ids=["mit-ecken", "nichts-gefunden"])
+def test_erkennung_bleibt_im_rezept(client, set_id, erkennung):
+    rezept = {**REZEPT, "erkennung": erkennung}
+    r = _speichern(client, set_id, quelle=_jpeg(600, 400), rezept=rezept)
+    assert r.status_code == 200, r.text
+    assert json.loads(_set(set_id).frontcover_corners) == rezept
+
+
+@pytest.mark.parametrize("erkennung", [
+    {**ERKENNUNG, "fremd": 1},
+    {**ERKENNUNG, "stand": "x" * 41},
+    {**ERKENNUNG, "guete": 1.5},
+    {**ERKENNUNG, "guete": True},
+    {**ERKENNUNG, "ecken": ERKENNUNG["ecken"][:3]},
+    {**ERKENNUNG, "ecken": [{"x": 0.1, "y": -0.1}] * 4},
+    {**ERKENNUNG, "ecken": [{"x": 0.1, "y": 0.1, "z": "y" * 1000}] * 4},
+    {**ERKENNUNG, "verfahren": {"a": 1}},
+    "v5",
+], ids=["fremdes-feld", "langer-text", "guete-gross", "guete-bool", "drei-ecken",
+        "ecke-negativ", "ecke-mit-ballast", "verfahren-objekt", "kein-objekt"])
+def test_unbrauchbare_erkennung_fliegt_raus_cover_wird_gespeichert(client, set_id, erkennung):
+    r = _speichern(client, set_id, quelle=_jpeg(600, 400), rezept={**REZEPT, "erkennung": erkennung})
+    assert r.status_code == 200, r.text
+    assert json.loads(_set(set_id).frontcover_corners) == REZEPT
+
+
 def test_abgeschnittenes_bild_wird_abgewiesen(client, set_id):
     kaputt = _jpeg(800, 600)[:600]   # Kopf gültig, Rest fehlt
     r = _speichern(client, set_id, bild=kaputt, quelle=_jpeg(600, 400))
@@ -252,35 +285,11 @@ def test_bearbeitung_ohne_original_ist_404(client, set_id):
     assert client.get(f"/api/images/bearbeitung/{set_id}/backcover").status_code == 404
 
 
-# ── Ecken erkennen ───────────────────────────────────────────────────────────
+# ── Ecken erkennen: seit BH-16 im Browser ────────────────────────────────────
 
-def _schachtel_foto() -> tuple[bytes, list[tuple[float, float]]]:
-    """Helle, leicht schräge Schachtel auf dunklem Grund (1000×800)."""
-    b, h = 1000, 800
-    ecken = [(180, 140), (820, 110), (860, 690), (150, 660)]
-    img = np.full((h, b, 3), 35, np.uint8)
-    cv2.fillPoly(img, [np.array(ecken, np.int32)], (230, 220, 200))
-    ok, buf = cv2.imencode(".jpg", img)
-    assert ok
-    return buf.tobytes(), [(x / b, y / h) for x, y in ecken]
-
-
-def test_ecken_werden_relativ_erkannt_und_nichts_gespeichert(client):
-    daten, soll = _schachtel_foto()
-    vorher = sorted(p.name for p in _UPLOADS.rglob("*"))
-    r = client.post("/api/images/ecken", files={"file": ("foto.jpg", daten, "image/jpeg")}, headers=ORIGIN)
-    assert r.status_code == 200, r.text
-    ecken = r.json()["ecken"]
-    assert ecken is not None and len(ecken) == 4
-    for p, (sx, sy) in zip(ecken, soll):   # Reihenfolge OL, OR, UR, UL
-        assert abs(p["x"] - sx) < 0.02 and abs(p["y"] - sy) < 0.02
-    assert sorted(p.name for p in _UPLOADS.rglob("*")) == vorher
-
-
-def test_ohne_schachtel_keine_ecken(client):
+def test_ecken_endpunkt_gibt_es_nicht_mehr(client):
     r = client.post("/api/images/ecken", files={"file": ("leer.jpg", _jpeg(400, 300), "image/jpeg")}, headers=ORIGIN)
-    assert r.status_code == 200
-    assert r.json()["ecken"] is None
+    assert r.status_code in (404, 405)
 
 
 def test_alte_rechenschritte_gibt_es_nicht_mehr(client, set_id):

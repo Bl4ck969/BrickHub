@@ -113,15 +113,8 @@ export const imagesApi = {
       headers: { 'Content-Type': 'multipart/form-data' },
     })
   },
-  // Cover-Editor 2.0: Das Bild rechnet der Browser. Der Server sucht nur Ecken
-  // (speichert dabei nichts) und legt Bild, Original und Rezept ab.
-  ecken: (blob) => {
-    const form = new FormData()
-    form.append('file', blob, 'vorschau.jpg')
-    return client.post('/api/images/ecken', form, {
-      headers: { 'Content-Type': 'multipart/form-data' },
-    })
-  },
+  // Cover-Editor 2.0: Das Bild rechnet der Browser, seit BH-16 auch die Ecken.
+  // Der Server legt Bild, Original und Rezept ab.
   bearbeitung: (setId, side) => client.get(`/api/images/bearbeitung/${setId}/${side}`),
   // Als Blob über den Client (nicht `fetch`): Ist das Zugangs-Cookie abgelaufen, erneuert der Interceptor die Sitzung.
   datei: (path) => client.get('/api/images/file', { params: { path }, responseType: 'blob' }),

@@ -7,7 +7,8 @@
 //   2. `CoverEditor`: rechnet das Bild im Browser (Rezept → Ergebnis). Beim
 //      Übernehmen gehen Ergebnis, Rezept und — bei einem neuen Foto — das
 //      Original (≤3000 px) an `POST /api/images/speichern`. Der Server prüft,
-//      verkleinert und legt ab; er rechnet kein Bild mehr.
+//      verkleinert und legt ab; er rechnet kein Bild mehr. Die Ecken sucht seit
+//      BH-16 ebenfalls der Browser (`sucheEcken`, Web Worker mit opencv.js).
 //
 // „Vorhandenes Bild bearbeiten" lädt das gespeicherte Original und den Zustand
 // von zuletzt. Ein Zustand des alten Editors (Ecken in Pixeln + Drehung) wird
@@ -19,6 +20,8 @@ import { imagesApi } from '../api/client'
 import { fehlerText } from '../lib/fehler'
 import { useToast } from '../hooks/useToast'
 import { speicherFormular, zustandZuRezept } from '../lib/coverEditor/bearbeitung'
+import { sucheEcken } from '../lib/coverEditor/eckenErkennung/eckenSuche'
+import { erkennungAusZustand } from '../lib/coverEditor/eckenErkennung/vorschlag'
 
 export function ImageEditor({ open, onClose, setId, side, existingOriginalPath, onFinalized, manufacturer, setName, startDatei }) {
   const toast = useToast()
@@ -98,17 +101,14 @@ export function ImageEditor({ open, onClose, setId, side, existingOriginalPath, 
         neuesFoto: false,
         // Ein Original ohne gespeicherten Zustand (z. B. per API oder Import abgelegt): Ecken suchen
         eckenBeimStart: !zustand,
+        // Der Vorschlag der Erkennung von damals bleibt im Rezept (Nutzungsdaten).
+        startErkennung: erkennungAusZustand(zustand),
       })
     } catch (err) {
       toast(fehlerText(err, 'Das gespeicherte Bild konnte nicht geladen werden.'), 'error')
     } finally {
       setLaedt(false)
     }
-  }
-
-  const eckenSuchen = async (blob) => {
-    const { data } = await imagesApi.ecken(blob)
-    return data.ecken
   }
 
   const uebernehmen = async ({ bild, quelle, rezept }) => {
@@ -137,7 +137,8 @@ export function ImageEditor({ open, onClose, setId, side, existingOriginalPath, 
         startRezept={sitzung.startRezept}
         neuesFoto={sitzung.neuesFoto}
         eckenBeimStart={sitzung.eckenBeimStart}
-        onEckenSuchen={eckenSuchen}
+        onEckenSuchen={sucheEcken}
+        startErkennung={sitzung.startErkennung}
         onConfirm={uebernehmen}
         // Abbrechen führt zurück ins Startfenster — außer beim Kamerafoto,
         // das ohne Startfenster kam.

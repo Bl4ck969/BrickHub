@@ -11,6 +11,7 @@ from app.fehler import register_handlers
 from app.routers import auth, users, sets, boxes, images, labels, settings as settings_router, backup
 from app.services.backup_scheduler import start_scheduler
 from app.utils.sitzungen import origin_erlaubt
+from app.vendor import vendor_antwort
 
 
 class NoCacheMiddleware(BaseHTTPMiddleware):
@@ -35,15 +36,32 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
 
     # CSP für Produktion: alle Ressourcen von 'self', Inline-Styles für Tailwind erlaubt,
     # Google Fonts als einzige externe Quelle (index.css @import).
+    # 'wasm-unsafe-eval' (BH-16): erlaubt nur das Übersetzen von WebAssembly, kein eval.
     _CSP = (
         "default-src 'self'; "
-        "script-src 'self'; "
+        "script-src 'self' 'wasm-unsafe-eval'; "
         "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
         "font-src 'self' https://fonts.gstatic.com; "
         "img-src 'self' data:; "
         "connect-src 'self'; "
         "frame-ancestors 'none'"
     )
+    # Eigene CSP NUR für den Worker der Eckenerkennung (BH-16). Ein Worker bekommt die
+    # CSP aus der Antwort auf SEIN Skript, nicht die der Seite. ⚠ opencv.js 5.1.0
+    # (offizieller Build) baut beim Start Funktionen mit `new Function` (Embind,
+    # `createNamedFunction`) — ohne 'unsafe-eval' scheitert es sofort, mit nur
+    # 'wasm-unsafe-eval' auch. Der Worker hat kein DOM und rechnet nur Pixel;
+    # die Seite selbst bleibt ohne 'unsafe-eval'. docs/cover-eckenerkennung.md.
+    _CSP_ECKEN_WORKER = (
+        "default-src 'self'; "
+        "script-src 'self' 'unsafe-eval' 'wasm-unsafe-eval'; "
+        "connect-src 'self'"
+    )
+
+    @staticmethod
+    def ist_ecken_worker(path: str) -> bool:
+        # Vite benennt den Worker `assets/eckenWorker-<hash>.js`.
+        return path.startswith("/assets/eckenWorker-") and path.endswith(".js") and "/" not in path[len("/assets/"):]
 
     async def dispatch(self, request: Request, call_next):
         response = await call_next(request)
@@ -52,7 +70,9 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
         response.headers["X-Frame-Options"] = "DENY"
         response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
         response.headers["X-XSS-Protection"] = "1; mode=block"
-        response.headers["Content-Security-Policy"] = self._CSP
+        response.headers["Content-Security-Policy"] = (
+            self._CSP_ECKEN_WORKER if self.ist_ecken_worker(request.url.path) else self._CSP
+        )
         if settings.secure_cookies:
             response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
         return response
@@ -130,6 +150,11 @@ frontend_dist = Path(__file__).parent.parent / "frontend" / "dist"
 if frontend_dist.exists():
     # Statische Assets (JS, CSS, Bilder)
     app.mount("/assets", StaticFiles(directory=str(frontend_dist / "assets")), name="assets")
+
+    # opencv.js für die Eckenerkennung (BH-16): gepackt und lange gecacht (app/vendor.py)
+    @app.get("/vendor/{name}")
+    def vendor(name: str, request: Request):
+        return vendor_antwort(frontend_dist / "vendor", name, request.headers.get("accept-encoding"))
 
     # Catch-All: alle anderen Routen → index.html (React Router SPA)
     @app.get("/{full_path:path}")

@@ -6,7 +6,7 @@ von selbst an die Schachtel statt aufs ganze Bild — **ohne neue Bedienung**
 nicht sicher genug, bleibt alles wie vorher (Ecken am Bildrand). Der vorhandene
 Knopf „Automatisch“ im Abschnitt Ecken nutzt dieselbe Erkennung.
 
-Bis 1.3.x suchte der Server die Ecken in Python (`POST /api/images/ecken`, 41 % auf
+Bis 1.3.x suchte der Server die Ecken in Python (`detect_corners` über `upload-raw`/`redetect`; im Cover-Editor 2.0 kurz `POST /api/images/ecken`, 41 % auf
 Anhieb, 38 % gar nichts). Diese Erkennung ist **ersatzlos entfallen** (kein
 Rückfall, Entscheidung Andreas). Das Entzerren mit den Ecken bleibt, wie es war.
 

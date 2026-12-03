@@ -16,8 +16,8 @@
 //
 // BrickHub anders als AMB: Die Seite (Front-/Backcover) legt der Aufrufer
 // fest, es gibt keinen Umschalter; Formate nur „Frei" und „Wie Bild";
-// „Automatisch" sucht die Ecken (Server, `onEckenSuchen`) — dort hängt sich
-// später die Erkennung im Browser (Häppchen 6) ein.
+// „Automatisch" sucht die Ecken (`onEckenSuchen`, seit BH-16 im Browser per
+// Web Worker und opencv.js, docs/cover-eckenerkennung.md).
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -56,6 +56,7 @@ import {
   weissabgleich
 } from '../lib/coverEditor/farbe'
 import { arbeitsbild, eckenAusErkennung, quelleZumAblegen } from '../lib/coverEditor/bearbeitung'
+import { eckenAufWunsch, uebernehmbareEcken, vorschlagSetzen } from '../lib/coverEditor/eckenErkennung/vorschlag'
 import { exportiere, stufeBegradigt, stufeEntzerrt, stufeFarbe, vorschauFaktor } from '../lib/coverEditor/render'
 import {
   gruppenBasis,
@@ -116,7 +117,9 @@ const HINWEIS_PIPETTE = {
  * @param neuesFoto    true: beim Übernehmen geht das Original mit (≤3000 px)
  * @param eckenBeimStart  true: ohne Start-Ecken einmal von selbst suchen (neues Foto,
  *                     oder ein Original ohne gespeicherten Zustand)
- * @param onEckenSuchen  (JPEG-Blob des gedrehten Vorschaubilds) => Promise<Ecken relativ|null>
+ * @param onEckenSuchen  (ImageData des gedrehten Vorschaubilds) => Promise<Erkennung|null>
+ *                     (`sucheEcken` aus `lib/coverEditor/eckenErkennung/`; null = Ausfall)
+ * @param startErkennung  gespeicherter `rezept.erkennung` beim erneuten Bearbeiten (bleibt erhalten)
  * @param onConfirm    async ({ bild, quelle, rezept }) — wirft mit lesbarer Meldung, wenn
  *                     das Speichern scheitert; der Editor bleibt dann offen
  */
@@ -128,6 +131,7 @@ export default function CoverEditor({
   neuesFoto = false,
   eckenBeimStart = neuesFoto,
   onEckenSuchen,
+  startErkennung = null,
   onConfirm,
   onCancel,
 }) {
@@ -141,8 +145,10 @@ export default function CoverEditor({
   // Nur der Startwert zählt — ein neues Objekt bei jedem Rendern des Aufrufers
   // darf den Verlauf nicht zurücksetzen. Gelesen wird er beim Laden eines Bildes.
   const startRezeptRef = useRef(startRezept)
+  const startErkennungRef = useRef(startErkennung)
   useLayoutEffect(() => {
     startRezeptRef.current = startRezept
+    startErkennungRef.current = startErkennung
   })
   const [werkzeug, setWerkzeug] = useState('ecken')
   const [reiter, setReiter] = useState('ecken')
@@ -157,6 +163,13 @@ export default function CoverEditor({
   const [speichert, setSpeichert] = useState(false)
   /** Ecken-Suche: null | 'laeuft' | 'nichts' | 'fehler' */
   const [eckenSuche, setEckenSuche] = useState(null)
+  /** Vorschlag der Eckenerkennung → `rezept.erkennung` beim Übernehmen (außerhalb des Verlaufs: Rückgängig löscht ihn nicht). */
+  const [erkennung, setErkennung] = useState(startErkennung ?? null)
+  // Die Suche beim Öffnen hält „Übernehmen“ NICHT auf: Beim ersten Foto lädt der
+  // Worker erst opencv.js (4,5 MB, bis 30 s Zeitlimit auf schwacher Leitung). Wer
+  // vorher übernimmt, speichert ohne Vorschlag. Nur die Suche per Knopf sperrt.
+  const [sucheVonSelbst, setSucheVonSelbst] = useState(false)
+  const knopfSucheLaeuft = eckenSuche === 'laeuft' && !sucheVonSelbst
   const steuerung = useRef(null)
 
   const rezept = verlauf.jetzt
@@ -169,6 +182,7 @@ export default function CoverEditor({
     setLadeFehler(false)
     setGewaehlteEcke(null)
     setEckenSuche(null)
+    setErkennung(startErkennungRef.current ?? null)
     // Kommt ein neues Bild, bevor das alte geladen ist, darf das alte nicht
     // nachträglich gewinnen (Review 02.12.2026).
     let aktiv = true
@@ -349,7 +363,7 @@ export default function CoverEditor({
 
   // ── Übernehmen: dasselbe Rezept in voller Auflösung ──
   const uebernehmen = async () => {
-    if (!quelle || beschaeftigt || !eckenOk || eckenSuche === 'laeuft') return
+    if (!quelle || beschaeftigt || !eckenOk || knopfSucheLaeuft) return
     setRechnet(true)
     setExportFehler(null)
     let teile
@@ -363,7 +377,8 @@ export default function CoverEditor({
       // lässt es sich später mit allen Reglern wie zuletzt erneut bearbeiten.
       // Beim erneuten Bearbeiten behält der Server sein Original.
       const original = neuesFoto ? await quelleZumAblegen(arbeit, file.name || 'cover.jpg') : null
-      teile = { bild, quelle: original, rezept }
+      // Der Vorschlag der Erkennung geht als Nutzungsdaten mit, auch unter der Schwelle.
+      teile = { bild, quelle: original, rezept: erkennung ? { ...rezept, erkennung } : rezept }
     } catch {
       setExportFehler('Das Bild konnte nicht berechnet werden. Bitte noch einmal versuchen.')
       return
@@ -380,9 +395,9 @@ export default function CoverEditor({
     }
   }
 
-  // ── Ecken automatisch suchen ──
-  // Geschickt wird das gedrehte/begradigte VORSCHAUBILD: Die Antwort ist relativ
-  // dazu — genau das Maß von `rezept.ecken`. Der Server speichert nichts.
+  // ── Ecken automatisch suchen (seit BH-16 im Browser, docs/cover-eckenerkennung.md) ──
+  // Gesucht wird im gedrehten/begradigten VORSCHAUBILD (≤ 1600 px): Die Antwort
+  // ist relativ dazu — genau das Maß von `rezept.ecken`.
   const begradigtRef = useRef(null)
   useLayoutEffect(() => {
     begradigtRef.current = begradigt
@@ -390,20 +405,38 @@ export default function CoverEditor({
   const eckenSuchen = async (automatisch = false) => {
     if (!begradigt || !onEckenSuchen || eckenSuche === 'laeuft') return
     const stand = begradigt
+    const imOriginal = drehung === 0 && !spiegeln && begradigen === 0
     setEckenSuche('laeuft')
+    setSucheVonSelbst(automatisch)
     try {
-      const blob = await new Promise(ok => stand.toBlob(ok, 'image/jpeg', 0.85))
-      const e = blob ? eckenAusErkennung(await onEckenSuchen(blob)) : null
+      const bild = stand.getContext('2d').getImageData(0, 0, stand.width, stand.height)
+      const erkennung = await onEckenSuchen(bild)
       // Inzwischen gedreht, gespiegelt oder begradigt? Dann passen die Ecken
       // nicht mehr zum Bild — verwerfen statt falsch setzen.
       if (begradigtRef.current !== stand) {
         setEckenSuche(null)
         return
       }
+      // Nutzungsdaten (`rezept.erkennung`): nur ein Vorschlag im ungedrehten
+      // Bild — dann sind seine Ecken relativ zum Original wie in AllMyBooks, und
+      // der Messplatz kann sie mit dem Endergebnis vergleichen. Der erste bleibt
+      // (auch beim erneuten Bearbeiten der gespeicherte).
+      if (erkennung && imOriginal) setErkennung(alt => alt ?? erkennung)
+      if (!erkennung) {
+        setEckenSuche('fehler')
+        return
+      }
+      // Beim Öffnen erst ab der Güte-Schwelle und nie bei einem schon
+      // zugeschnittenen Bild; auf Knopfdruck jeder Fund.
+      const roh = automatisch ? uebernehmbareEcken(erkennung) : eckenAufWunsch(erkennung)
+      const e = roh ? eckenAusErkennung(roh) : null
       if (e && automatisch) {
-        // Beim Öffnen: nur, solange noch nichts verändert wurde — dann ist es der
-        // Startpunkt, kein Rückgängig-Schritt.
-        setVerlauf(v => (v.vorher.length === 0 && !eckenWirksam(v.jetzt.ecken) ? neuerVerlauf({ ...v.jetzt, ecken: e }) : v))
+        // EIN Rückgängig-Schritt zurück aufs ganze Bild; nur, solange der Nutzer
+        // noch nichts getan hat (die Antwort kommt erst nach opencv.js).
+        setVerlauf(v => {
+          const q = quelleRef.current
+          return vorschlagSetzen(v, e, r => (q ? erzwingeFormat(r, q.b, q.h) : r), Date.now())
+        })
       } else if (e) {
         aendere(r => ({ ...r, ecken: e }))
       }
@@ -909,7 +942,7 @@ export default function CoverEditor({
         <button
           type="button"
           onClick={() => void uebernehmen()}
-          disabled={!quelle || beschaeftigt || !eckenOk || eckenSuche === 'laeuft'}
+          disabled={!quelle || beschaeftigt || !eckenOk || knopfSucheLaeuft}
           className={`inline-flex items-center justify-center gap-1.5 rounded-lg bg-rail-accent px-3.5 text-sm font-semibold text-rail transition-colors hover:brightness-110 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white ${
             touch ? 'h-11' : 'h-9'
           }`}

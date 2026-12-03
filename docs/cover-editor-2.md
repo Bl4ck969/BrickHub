@@ -25,10 +25,9 @@ Tests: `cd frontend && node --test src/lib/coverEditor/*.test.js` (Node-eigener 
 
 Der Server rechnet kein Bild mehr. Er:
 
-- sucht auf Wunsch Ecken (`POST /api/images/ecken`, OpenCV) — im **gedrehten Vorschaubild**, das der Browser
-  schickt; die Antwort ist relativ und passt damit direkt in `rezept.ecken`. Gespeichert wird dabei nichts.
-  Hier hängt sich später die Erkennung im Browser ein (Häppchen 6, OpenCV.js): `CoverEditor` bekommt die
-  Suche als `onEckenSuchen(blob)` herein.
+- sucht **keine Ecken mehr**: Seit BH-16 (03.12.2026) läuft die Erkennung im Browser (Web Worker mit
+  opencv.js, `lib/coverEditor/eckenErkennung/`), `POST /api/images/ecken` ist entfallen. Alles dazu:
+  `docs/cover-eckenerkennung.md`.
 - legt ab (`POST /api/images/speichern/{id}/{seite}`): Ergebnis (verkleinert auf 1920×1080 bzw. 1080×1920),
   Vorschaubild (400 px), bei einem neuen Foto das Original (≤3000 px, ohne Metadaten) und das Rezept
   (Spalte `<seite>_corners`, keine Migration).

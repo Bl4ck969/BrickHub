@@ -8,6 +8,11 @@ COPY frontend/package*.json ./
 RUN npm ci --silent
 COPY frontend/ ./
 RUN npm run build
+# Wächter (BH-16): Die eigene CSP des Ecken-Workers in backend/app/main.py
+# (`ist_ecken_worker`) hängt am Dateinamen assets/eckenWorker-<hash>.js. Heißt er
+# nach einem Vite-Update anders, scheitert opencv.js still an der Seiten-CSP —
+# darum bricht der Bau hier (auch in der PR-Prüfung). Ebenso ohne opencv.js.
+RUN ls dist/assets/eckenWorker-*.js dist/vendor/opencv-5.1.0.js >/dev/null
 
 # Stage 2: Python backend + serve frontend
 FROM python:3.12-slim

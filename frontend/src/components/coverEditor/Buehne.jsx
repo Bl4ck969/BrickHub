@@ -18,10 +18,13 @@
 // Zuschnitt: entzerrt mit Rahmen, Hand: zugeschnitten), und der Zuschnitt
 // „erschien" erst beim Wechsel auf die Hand.
 // - Ecken: Griffe auf den Ecken des ERGEBNISSES. Während des Ziehens bleibt
-//   das Bild stehen, ein Viereck zeigt, was übrig bleibt; beim Loslassen
-//   rechnet `eckenAusErgebnis` die neuen Ecken im Original aus (ein Schritt
-//   im Verlauf), und das Bild wird neu entzerrt.
-// - Zuschnitt: der Rahmen ist immer zu sehen, Griffe nur in diesem Werkzeug.
+//   das Bild stehen, ein Viereck zeigt, was übrig bleibt. Beim Loslassen wird
+//   NICHT mehr sofort entzerrt (04.12.2026, Vorlage AllMyMovies; Andreas dort:
+//   „sobald du eine Linie änderst, wird das Bild total verzerrt“) — das
+//   Viereck bleibt als ENTWURF liegen (`eckenEntwurf`), weitere Ecken lassen
+//   sich nachziehen, erst „Entzerren“ im Editor setzt das Rezept.
+// - Zuschnitt: der Rahmen ist immer zu sehen, Griffe nur in diesem Werkzeug;
+//   gezogen wird ebenfalls ein Entwurf (`zuschnittEntwurf`), übernommen per Haken.
 
 import { useEffect, useLayoutEffect, useRef, useState  } from 'react'
 import { EyeIcon, MagnifyingGlassMinusIcon, MagnifyingGlassPlusIcon } from '@heroicons/react/24/outline'
@@ -110,24 +113,13 @@ export default function Buehne(p) {
   // Bild) und nicht, wenn nur das Ergebnis seine Größe ändert: Jede Ecke
   // ändert die entzerrte Größe, und ein Sprung auf „Einpassen" nach jedem Zug
   // oder Pfeiltastendruck machte genaues Arbeiten in der Vergrößerung
-  // unmöglich (Review AMB-34). Nach einem Eckenzug legt `anker` die Ansicht
-  // so, dass der losgelassene Griff unter dem Zeiger bleibt.
-  // ⚠ Der Anker wird erst verbraucht, wenn danach ein neues Bild kommt.
-  // `stufeEntzerrt`/`stufeFarbe` geben ohne Wirkung DASSELBE Objekt zurück —
-  // einen Anker also nur setzen, wenn sich die Ecken wirklich ändern (`hoch`).
-  const anker = useRef(null)
+  // unmöglich (Review AMB-34). Seit 04.12.2026 entzerrt erst der Haken im
+  // Editor; der zählt dafür die `einpassKennung` hoch — das neue Ergebnis wird
+  // dann eingepasst (der frühere „Anker“ unter dem Zeiger ist damit entfallen).
   const letztePassung = useRef('')
   const passSchluessel = `${p.einpassKennung}|${groesse.b}x${groesse.h}`
   useLayoutEffect(() => {
     if (!p.bild || groesse.b === 0) return
-    const a = anker.current
-    anker.current = null
-    if (a) {
-      letztePassung.current = passSchluessel
-      const stelle = a.art === 'ecke' ? bildEcken(q.b, q.h)[a.n] : kantenMitten(bildEcken(q.b, q.h))[a.n]
-      setAnsicht(v => ({ zoom: v.zoom, x: a.schirm.x - stelle.x * v.zoom, y: a.schirm.y - stelle.y * v.zoom }))
-      return
-    }
     if (letztePassung.current === passSchluessel) return
     letztePassung.current = passSchluessel
     setAnsicht(fit())
@@ -161,14 +153,18 @@ export default function Buehne(p) {
     return { x: e.clientX - r.left, y: e.clientY - r.top }
   }
   /** Ecken des Ergebnisses (bzw. des laufenden Zugs) in px von `bild`. */
-  const eckenBild = () => zugViereckRef.current ?? bildEcken(q.b, q.h)
+  const eckenBild = () => zugViereckRef.current ?? p.eckenEntwurf ?? bildEcken(q.b, q.h)
+  /** Ausgang eines neuen Zugs: der offene Entwurf, sonst die Ecken des Ergebnisses. */
+  const eckenAusgang = () => p.eckenEntwurf ?? bildEcken(q.b, q.h)
+  /** Der Zuschnitt, wie er gerade zu sehen ist: Entwurf vor Rezept. */
+  const zuschnittJetzt = p.zuschnittEntwurf ?? p.zuschnitt
   const eckenSchirm = () => eckenBild().map(e => zuSchirm(ansicht, e))
   const bildPunkt = (s) => zuBild(ansicht, s.x, s.y)
   const zuschnittPx = () => ({
-    x: p.zuschnitt.x * q.b,
-    y: p.zuschnitt.y * q.h,
-    b: p.zuschnitt.b * q.b,
-    h: p.zuschnitt.h * q.h
+    x: zuschnittJetzt.x * q.b,
+    y: zuschnittJetzt.y * q.h,
+    b: zuschnittJetzt.b * q.b,
+    h: zuschnittJetzt.h * q.h
   })
   const zuschnittSchirm = () => {
     const r = zuschnittPx()
@@ -246,8 +242,9 @@ export default function Buehne(p) {
     // hält `erzwingeFormat` (rezept.ts). So war es schon vor AMB-34 — es fällt
     // jetzt nur mehr auf, weil der Rahmen immer zu sehen ist.
     const r0 = zuschnittSchirm()
-    const zuschnittVoll = p.zuschnitt.x <= 0 && p.zuschnitt.y <= 0 && p.zuschnitt.b >= 1 && p.zuschnitt.h >= 1
-    if (p.modus !== 'zuschnitt' && !zugViereck && !zuschnittVoll) {
+    const zuschnittVoll = zuschnittJetzt.x <= 0 && zuschnittJetzt.y <= 0 && zuschnittJetzt.b >= 1 && zuschnittJetzt.h >= 1
+    const eckenOffen = !!zugViereck || !!p.eckenEntwurf
+    if (p.modus !== 'zuschnitt' && !eckenOffen && !zuschnittVoll) {
       abdunkeln(() => ctx.rect(r0.x, r0.y, r0.b, r0.h), 0.72)
       ctx.save()
       ctx.strokeStyle = 'rgba(255,255,255,0.7)'
@@ -258,7 +255,7 @@ export default function Buehne(p) {
 
     if (p.modus === 'ecken') {
       const s = eckenSchirm()
-      if (zugViereck) {
+      if (eckenOffen) {
         abdunkeln(() => {
           ctx.moveTo(s[0].x, s[0].y)
           for (let i = 1; i < 4; i++) ctx.lineTo(s[i].x, s[i].y)
@@ -368,7 +365,8 @@ export default function Buehne(p) {
 
     // ── Lupe: nur solange ein Punkt gehalten wird ──
     if (lupe) {
-      const L = p.touch ? 112 : 128
+      // 04.12.2026 etwas größer (vorher 112/128), wie in AllMyMovies
+      const L = p.touch ? 136 : 156
       const halt = zuSchirm(ansicht, lupe.punkt)
       const pos = lupenPlatz(halt, groesse.b, groesse.h, L, 12)
       const cx = pos.x + L / 2
@@ -399,7 +397,7 @@ export default function Buehne(p) {
       ctx.stroke()
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [p.bild, p.vorher, p.modus, p.zuschnitt, p.gewaehlteEcke, p.touch, zugViereck, ansicht, groesse, lupe])
+  }, [p.bild, p.vorher, p.modus, p.zuschnitt, p.zuschnittEntwurf, p.eckenEntwurf, p.gewaehlteEcke, p.touch, zugViereck, ansicht, groesse, lupe])
 
   // ── Rad: Zoom zum Zeiger (nicht passiv, sonst scrollt die Seite mit) ──
   useEffect(() => {
@@ -486,7 +484,7 @@ export default function Buehne(p) {
       const es = eckenSchirm()
       const i = naechsterPunkt(es, s, trefferRadius)
       if (i !== null) {
-        const aus = bildEcken(q.b, q.h)
+        const aus = eckenAusgang()
         const b = bildPunkt(s)
         geste.current = {
           art: 'ecke',
@@ -502,7 +500,7 @@ export default function Buehne(p) {
       }
       const k = naechsterPunkt(kantenMitten(es), s, trefferRadius)
       if (k !== null) {
-        const aus = bildEcken(q.b, q.h)
+        const aus = eckenAusgang()
         geste.current = { art: 'kante', k, start: bildPunkt(s), aus, zug: `zug-${++zugZaehler}` }
         setzeZug(aus)
         p.onWaehleEcke(null)
@@ -564,7 +562,7 @@ export default function Buehne(p) {
       // wird beim Loslassen (`hoch`).
       case 'ecke': {
         const b = bildPunkt(s)
-        const neu = [...(zugViereckRef.current ?? bildEcken(q.b, q.h))]
+        const neu = [...(zugViereckRef.current ?? eckenAusgang())]
         neu[g.i] = { x: b.x + g.versatz.x, y: b.y + g.versatz.y }
         setzeZug(neu)
         setLupe({ punkt: neu[g.i], farbe: ECKEN_FARBEN[g.i] })
@@ -584,7 +582,7 @@ export default function Buehne(p) {
         const dx = (s.x - g.start.x) / ansicht.zoom
         const dy = (s.y - g.start.y) / ansicht.zoom
         const r = zieheZuschnitt(g.rect, g.griff, dx, dy, q.b, q.h, p.verhaeltnis, Math.max(8, 24 / ansicht.zoom))
-        p.onZuschnitt({ x: r.x / q.b, y: r.y / q.h, b: r.b / q.b, h: r.h / q.h }, g.zug)
+        p.onZuschnittEntwurf({ x: r.x / q.b, y: r.y / q.h, b: r.b / q.b, h: r.h / q.h })
         break
       }
     }
@@ -594,34 +592,27 @@ export default function Buehne(p) {
     const g = geste.current
     // `p.pipette`: Wurde sie zwischen Drücken und Loslassen abgebrochen (Esc), misst sie nicht mehr.
     if (g?.art === 'pipette' && p.pipette && e.type === 'pointerup' && zeiger.current.size === 1) p.onPipette(g.bild)
-    // Ecke/Kante übernehmen — nur beim echten Loslassen, ein abgebrochener
-    // Zeiger (pointercancel) verwirft das Ziehen.
+    // Ecke/Kante als ENTWURF merken — nur beim echten Loslassen, ein
+    // abgebrochener Zeiger (pointercancel) verwirft das Ziehen. Entzerrt wird
+    // erst, wenn der Editor den Entwurf übernimmt (Haken „Entzerren“).
     if (g && (g.art === 'ecke' || g.art === 'kante')) {
       const ziel = zugViereckRef.current
-      const aus = bildEcken(q.b, q.h)
+      const aus = eckenAusgang()
       const bewegt = !!ziel && ziel.some((z, i) => z.x !== aus[i].x || z.y !== aus[i].y)
       // Geprüft werden die ZURÜCKGERECHNETEN Ecken (im begradigten Bild), nicht
       // das gezogene Viereck: Hinter der Fluchtlinie ist das Viereck noch
-      // konvex, die Ecken im Original aber über Kreuz (Review AMB-34). Über
-      // Kreuz nicht übernehmen — das entzerrte Bild wäre Unsinn, und in ihm
-      // ließe sich nichts mehr zurechtziehen.
+      // konvex, die Ecken im Original aber über Kreuz (Review AMB-34). So ein
+      // Zug wird nicht angenommen — der Entwurf bleibt, wie er vorher war.
       const neu = e.type === 'pointerup' && ziel && bewegt ? eckenAusErgebnis(p.ecken, q.b, q.h, ziel) : null
       const { b: qb, h: qh } = p.quellGroesse
-      // Nur übernehmen, was die Ecken wirklich ändert: Eine Ecke auf der
-      // Kante nach außen gezogen klemmt auf dieselbe Stelle zurück. Sonst
-      // entstünde ein leerer Rückgängig-Schritt, und der Anker bliebe liegen
-      // (das Bild ändert sich nicht, der Einpass-Effekt läuft nicht) und
-      // nähme dem nächsten Drehen das Einpassen weg (Review AMB-34, Runde 2).
-      // Schwelle wie `eckenWirksam` (rezept.ts): Darunter entzerrt
-      // `stufeEntzerrt` gar nicht, das Bild bliebe dasselbe Objekt.
-      const geaendert = !!neu && neu.some((n, i) => Math.abs(n.x - p.ecken[i].x) > 1e-4 || Math.abs(n.y - p.ecken[i].y) > 1e-4)
+      // Geändert heißt: im ORIGINAL anders als vorher. Eine Ecke auf der
+      // Bildkante nach außen gezogen bleibt dort (geklemmt) — kein Entwurf
+      // (Review AMB-34, Runde 2).
+      const vorher = neu ? eckenAusErgebnis(p.ecken, q.b, q.h, aus) : null
+      const geaendert =
+        !!neu && !!vorher && neu.some((n, i) => Math.abs(n.x - vorher[i].x) > 1e-4 || Math.abs(n.y - vorher[i].y) > 1e-4)
       if (neu && ziel && geaendert && eckenGueltig(neu.map(n => ({ x: n.x * qb, y: n.y * qh })))) {
-        // Die Ansicht bleibt stehen: der losgelassene Griff (Ecke bzw.
-        // Kantenmitte) liegt nach dem Neu-Entzerren wieder unter dem Zeiger,
-        // statt auf „Einpassen" zu springen (Review AMB-34).
-        const stelle = g.art === 'ecke' ? ziel[g.i] : kantenMitten(ziel)[g.k]
-        anker.current = { art: g.art, n: g.art === 'ecke' ? g.i : g.k, schirm: zuSchirm(ansicht, stelle) }
-        p.onEcken(neu, g.zug)
+        p.onEckenEntwurf(ziel)
       }
       setzeZug(null)
     }

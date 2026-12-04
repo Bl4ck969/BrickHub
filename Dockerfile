@@ -15,7 +15,7 @@ RUN npm run build
 RUN ls dist/assets/eckenWorker-*.js dist/vendor/opencv-5.1.0.js >/dev/null
 
 # Stage 2: Python backend + serve frontend
-FROM python:3.12-slim
+FROM python:3.15-slim
 
 LABEL maintainer="Bl4ck969"
 LABEL org.opencontainers.image.title="BrickHub"

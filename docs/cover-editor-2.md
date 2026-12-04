@@ -35,6 +35,11 @@ Der Server rechnet kein Bild mehr. Er:
 
 `POST /api/images/upload` (rembg) bleibt unverändert, hat aber keinen Aufrufer in der Oberfläche.
 
+⚠ **CSP `img-src` braucht `blob:`** (`main.py`, `_CSP`): Der Editor lädt das Foto als
+`URL.createObjectURL(file)` in ein `new Image()`. Fehlt `blob:`, bleibt jedes Foto im Editor ungeladen –
+neues Foto wie „Vorhandenes Bild bearbeiten“ (BH-17, erst auf der Testinstanz aufgefallen: Der
+Vite-Dev-Server setzt keine CSP). Wächter: `backend/tests/test_vendor_csp.py`.
+
 **Alte Zustände** (`{"corners": [[x, y] in Pixeln], "rotation": Grad}` des Editors bis 1.3.x) rechnet der
 Browser beim Öffnen um (`zustandZuRezept`); gespeichert wird danach das Rezept.
 

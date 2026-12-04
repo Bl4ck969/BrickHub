@@ -37,12 +37,16 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
     # CSP für Produktion: alle Ressourcen von 'self', Inline-Styles für Tailwind erlaubt,
     # Google Fonts als einzige externe Quelle (index.css @import).
     # 'wasm-unsafe-eval' (BH-16): erlaubt nur das Übersetzen von WebAssembly, kein eval.
+    # img-src `blob:` (BH-17): Der Cover-Editor lädt das Foto als `URL.createObjectURL(file)`
+    # in ein `new Image()` — ohne `blob:` öffnet sich weder ein neues Foto noch
+    # „Vorhandenes Bild bearbeiten". blob:-Adressen kann nur ein Skript dieser Seite
+    # erzeugen. Der Vite-Dev-Server setzt keine CSP, dort fällt so etwas nie auf.
     _CSP = (
         "default-src 'self'; "
         "script-src 'self' 'wasm-unsafe-eval'; "
         "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
         "font-src 'self' https://fonts.gstatic.com; "
-        "img-src 'self' data:; "
+        "img-src 'self' data: blob:; "
         "connect-src 'self'; "
         "frame-ancestors 'none'"
     )

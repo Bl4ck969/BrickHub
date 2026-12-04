@@ -81,6 +81,16 @@ def test_seite_erlaubt_wasm_aber_kein_eval(client):
     assert "'unsafe-eval'" not in csp
 
 
+def test_seite_erlaubt_blob_bilder_fuer_den_cover_editor(client):
+    # Der Cover-Editor lädt das gewählte Foto bzw. das gespeicherte Original als
+    # `URL.createObjectURL(file)` in ein `new Image()` (CoverEditor.jsx). Ohne `blob:` in
+    # img-src blockt der Browser das Bild: Weder neues Foto noch „Vorhandenes Bild
+    # bearbeiten“ öffnet sich (Handprobe BH-17, 04.12.2026). Im Vite-Dev-Server fiel es
+    # nicht auf, die CSP setzt nur FastAPI.
+    csp = client.get("/").headers["content-security-policy"]
+    assert "img-src 'self' data: blob:;" in csp
+
+
 def test_nur_der_ecken_worker_darf_eval(client):
     # opencv.js braucht `new Function` beim Start — nur im Worker erlaubt.
     csp = client.get("/assets/eckenWorker-AbC123.js").headers["content-security-policy"]

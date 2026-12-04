@@ -24,6 +24,7 @@ import { createPortal } from 'react-dom'
 import {
   ArrowUturnLeftIcon,
   ArrowUturnRightIcon,
+  CheckIcon,
   EyeIcon,
   SunIcon,
   SwatchIcon,
@@ -31,6 +32,7 @@ import {
 } from '@heroicons/react/24/outline'
 import { useTouchEingabe } from '../hooks/useTouchEingabe'
 import {
+  bildEcken,
   eckenGueltig,
   orientierteGroesse,
   rechteckMitVerhaeltnis,
@@ -56,6 +58,12 @@ import {
   weissabgleich
 } from '../lib/coverEditor/farbe'
 import { arbeitsbild, eckenAusErkennung, quelleZumAblegen } from '../lib/coverEditor/bearbeitung'
+import {
+  eckenAusEntwurf as eckenAusEntwurfRechnung,
+  eckenEntwurfOderNull,
+  rezeptMitEntwuerfen,
+  zuschnittEntwurfOderNull
+} from '../lib/coverEditor/entwurf'
 import { eckenAufWunsch, uebernehmbareEcken, vorschlagSetzen } from '../lib/coverEditor/eckenErkennung/vorschlag'
 import { exportiere, stufeBegradigt, stufeEntzerrt, stufeFarbe, vorschauFaktor } from '../lib/coverEditor/render'
 import {
@@ -98,8 +106,8 @@ const REITER = [
 ]
 
 const HINWEISE = {
-  ecken: 'Bildecken auf die Ecken des Covers ziehen · Kantenmitte zieht beide Ecken · Pfeiltasten = Feinjustage der gewählten Ecke im Originalfoto',
-  zuschnitt: 'Rahmen an Ecken und Kanten ziehen, innen verschieben',
+  ecken: 'Bildecken auf die Ecken des Covers ziehen, dann „Entzerren“ (Enter) · Kantenmitte zieht beide Ecken · Pfeiltasten = Feinjustage der gewählten Ecke',
+  zuschnitt: 'Rahmen an Ecken und Kanten ziehen, innen verschieben, dann „Zuschneiden“ (Enter)',
   ansicht: 'Ziehen verschiebt, Mausrad zoomt'
 }
 /** Tastenkürzel für die Werkzeuge (Groß- und Kleinschreibung gleich). */
@@ -171,6 +179,15 @@ export default function CoverEditor({
   const [sucheVonSelbst, setSucheVonSelbst] = useState(false)
   const knopfSucheLaeuft = eckenSuche === 'laeuft' && !sucheVonSelbst
   const steuerung = useRef(null)
+  // Entwürfe (04.12.2026, Vorlage AllMyMovies): Gezogene Ecken und gezogener
+  // Zuschnitt wirken erst nach dem grünen Haken. Andreas dort: „sobald du eine
+  // Linie änderst, wird das Bild total verzerrt“. Ecken in px der angezeigten
+  // Stufe (wie die Bühne sie zieht), Zuschnitt relativ zu ihr. `lib/coverEditor/entwurf.js`.
+  // Gemerkt wird mit der Stufe, auf der gezogen wurde (`auf`) — siehe unten.
+  const [eckenEntwurfStand, setEckenEntwurfStand] = useState(null)
+  const [zuschnittEntwurfStand, setZuschnittEntwurfStand] = useState(null)
+  // Zählt jedes übernommene Entzerren — die Bühne passt dann das neue Ergebnis ein.
+  const [entzerrZaehler, setEntzerrZaehler] = useState(0)
 
   const rezept = verlauf.jetzt
   const { drehung, spiegeln, begradigen, ecken, zuschnitt, format, licht } = rezept
@@ -290,11 +307,60 @@ export default function CoverEditor({
   const rueckgaengig = () => setVerlauf(zurueck)
   const wiederholen = () => setVerlauf(vor)
 
-  const onEcken = useCallback((v, zug) => aendere(r => ({ ...r, ecken: v }), { gruppe: zug, fenster: Infinity }), [aendere])
-  const onZuschnitt = useCallback(
-    (z, zug) => aendere(r => ({ ...r, zuschnitt: z }), { gruppe: zug, fenster: Infinity }),
-    [aendere],
+  // ── Entwürfe übernehmen / verwerfen ──
+  // Ein Entwurf gilt nur für das Bild, auf dem er gezogen wurde: Ändert sich das
+  // Ergebnis anders als über den Haken (Rückgängig, Drehen, Format, neues Bild),
+  // fällt er weg — sonst läge das Viereck auf fremdem Inhalt. Dafür hängt jeder
+  // Entwurf an der entzerrten Stufe (neu bei jeder Änderung von Bild, Drehung,
+  // Begradigen, Ecken; NICHT bei Licht & Farbe), der Zuschnitt-Entwurf zusätzlich
+  // am Zuschnitt des Rezepts. Abgeleitet statt per Effekt zurückgesetzt.
+  const eckenEntwurf = eckenEntwurfStand?.auf === entzerrt ? eckenEntwurfStand.v : null
+  const zuschnittEntwurf =
+    zuschnittEntwurfStand?.auf === entzerrt && zuschnittEntwurfStand.zu === zuschnitt ? zuschnittEntwurfStand.z : null
+  const setEckenEntwurf = useCallback((v) => setEckenEntwurfStand(v ? { v, auf: entzerrt } : null), [entzerrt])
+  const setZuschnittEntwurf = useCallback(
+    (z) => setZuschnittEntwurfStand(z ? { z, auf: entzerrt, zu: zuschnitt } : null),
+    [entzerrt, zuschnitt],
   )
+
+  /** Gezogenes Viereck (px der angezeigten Stufe) → Ecken des Rezepts; null = ungültig. */
+  const eckenAusEntwurf = (v) =>
+    gefaerbt && begradigt
+      ? eckenAusEntwurfRechnung(ecken ?? VOLLES_VIERECK, gefaerbt.width, gefaerbt.height, v, begradigt.width, begradigt.height)
+      : null
+  /** Das Rezept mit allen offenen Entwürfen — für den Haken und fürs Speichern. */
+  const mitEntwuerfen = (r) => rezeptMitEntwuerfen(r, eckenEntwurf ? eckenAusEntwurf(eckenEntwurf) : null, zuschnittEntwurf)
+  const entwurfOffen = eckenEntwurf ? 'ecken' : zuschnittEntwurf ? 'zuschnitt' : null
+  /** Ecken-Entwurf setzen — einer, der genau auf den Bildecken liegt, ist keiner. */
+  const setzeEckenEntwurf = useCallback(
+    (v) => setEckenEntwurf(gefaerbt ? eckenEntwurfOderNull(v, gefaerbt.width, gefaerbt.height) : null),
+    [gefaerbt, setEckenEntwurf],
+  )
+  /** Zuschnitt-Entwurf setzen — einer gleich dem Zuschnitt des Rezepts ist keiner. */
+  const setzeZuschnittEntwurf = useCallback(
+    (z) => setZuschnittEntwurf(zuschnittEntwurfOderNull(z, zuschnitt)),
+    [zuschnitt, setZuschnittEntwurf],
+  )
+  const uebernehmeEntwurf = () => {
+    if (!entwurfOffen) return
+    if (entwurfOffen === 'ecken') {
+      // Ungültig geworden (Bild darunter geändert): nicht still „übernehmen“.
+      if (!eckenAusEntwurf(eckenEntwurf)) {
+        setEckenEntwurf(null)
+        return
+      }
+      setEntzerrZaehler(n => n + 1)
+    }
+    aendere(r => mitEntwuerfen(r))
+    setEckenEntwurf(null)
+    setZuschnittEntwurf(null)
+  }
+  const verwirfEntwurf = () => {
+    setEckenEntwurf(null)
+    setZuschnittEntwurf(null)
+  }
+  /** „Zuschnitt aufheben“: zurück zum ganzen Bild (ein Rückgängig-Schritt; das Format wird frei). */
+  const hebeZuschnittAuf = () => aendere(r => ({ ...r, zuschnitt: null, format: 'frei' }))
   const setzeFormat = (f) => {
     const v = formatVerhaeltnis(f, groesseEntzerrt.b, groesseEntzerrt.h)
     aendere(r => {
@@ -345,6 +411,8 @@ export default function CoverEditor({
   const schaltePipette = (an) => setPipette(an)
 
   const waehleWerkzeug = (w) => {
+    // Ein offener Entwurf gilt als gewollt: Wer das Werkzeug wechselt, hat fertig gezogen.
+    if (w !== werkzeug) uebernehmeEntwurf()
     setWerkzeug(w)
     setPipette(false)
     if (w === 'ecken') setReiter('ecken')
@@ -358,12 +426,20 @@ export default function CoverEditor({
     setReiter(r)
     setBlattZu(false)
     setPipette(false)
-    setWerkzeug(REITER.find(x => x.r === r).werkzeug)
+    const w = REITER.find(x => x.r === r).werkzeug
+    if (w !== werkzeug) uebernehmeEntwurf()
+    setWerkzeug(w)
   }
 
   // ── Übernehmen: dasselbe Rezept in voller Auflösung ──
   const uebernehmen = async () => {
     if (!quelle || beschaeftigt || !eckenOk || knopfSucheLaeuft) return
+    // Ein offener Entwurf wird mitgespeichert — „Übernehmen“ heißt: so, wie es
+    // jetzt aussieht. Durch `erzwingeFormat` wie jeder Schritt über `aendere`
+    // (Review AMM 04.12.2026: sonst passte der alte Zuschnitt nach neuen Ecken
+    // nicht mehr zum gewählten Format).
+    if (eckenEntwurf && !eckenAusEntwurf(eckenEntwurf)) return
+    const rezept = erzwingeFormat(mitEntwuerfen(verlauf.jetzt), quelle.b, quelle.h)
     setRechnet(true)
     setExportFehler(null)
     let teile
@@ -508,15 +584,18 @@ export default function CoverEditor({
       // Nur der Editor schließt — nicht auch das Fenster darunter.
       e.stopPropagation()
       e.preventDefault()
-      // Eine wartende Pipette bricht zuerst ab, nicht gleich der ganze Editor.
+      // Eine wartende Pipette bricht zuerst ab, dann ein offener Entwurf, erst dann der Editor.
       if (pipette) setPipette(false)
+      else if (entwurfOffen) verwirfEntwurf()
       else abbrechen()
       return
     }
     const strg = e.ctrlKey || e.metaKey
     if (strg && (taste === 'z' || taste === 'Z')) {
       e.preventDefault()
-      if (e.shiftKey) wiederholen()
+      // Ein offener Entwurf ist der jüngste „Schritt“ — Rückgängig nimmt zuerst ihn zurück.
+      if (entwurfOffen && !e.shiftKey) verwirfEntwurf()
+      else if (e.shiftKey) wiederholen()
       else rueckgaengig()
       return
     }
@@ -526,6 +605,11 @@ export default function CoverEditor({
       return
     }
     if (strg || e.altKey || imFeld) return
+    if (taste === 'Enter' && entwurfOffen && ziel?.tagName !== 'BUTTON') {
+      e.preventDefault()
+      uebernehmeEntwurf()
+      return
+    }
     // Leertaste auf einem per TASTATUR erreichten Knopf drückt den Knopf. Nach
     // einem Mausklick behält Chrome den Fokus dort — dann gilt weiter
     // „Leertaste + Ziehen = verschieben" (Review 02.12.2026).
@@ -544,26 +628,18 @@ export default function CoverEditor({
       const dx = taste === 'ArrowLeft' ? -1 : taste === 'ArrowRight' ? 1 : 0
       const dy = taste === 'ArrowUp' ? -1 : taste === 'ArrowDown' ? 1 : 0
       const n = e.shiftKey ? 10 : 1
-      if (werkzeug === 'ecken' && gewaehlteEcke !== null && begradigt) {
-        // Ein Vorschau-Pixel je Druck — im ORIGINAL (begradigt), nicht im
-        // gezeigten Ergebnis. Einen Schritt, der die Ecken über Kreuz legt,
-        // nimmt die Taste nicht an: Im Ergebnis ließen sie sich danach nicht
-        // mehr zurückziehen (Fluchtlinie mitten im Bild, Review AMB-34 Runde 3).
+      if (werkzeug === 'ecken' && gewaehlteEcke !== null && gefaerbt) {
+        // Ein Vorschau-Pixel je Druck im gezeigten Ergebnis — wie ein Zug mit
+        // der Maus wird daraus ein ENTWURF, entzerrt wird erst mit dem Haken.
+        // Einen Schritt, der die Ecken über Kreuz legt, nimmt die Taste nicht
+        // an (Fluchtlinie mitten im Bild, Review AMB-34 Runde 3).
         const i = gewaehlteEcke
-        const bb = begradigt.width
-        const bh = begradigt.height
-        aendere(
-          r => {
-            const v = [...(r.ecken ?? VOLLES_VIERECK)]
-            v[i] = {
-              x: Math.min(1, Math.max(0, v[i].x + (dx * n) / bb)),
-              y: Math.min(1, Math.max(0, v[i].y + (dy * n) / bh))
-            }
-            if (!eckenGueltig(v.map(p => ({ x: p.x * bb, y: p.y * bh })))) return r
-            return { ...r, ecken: v }
-          },
-          { gruppe: `pfeil-${i}` },
-        )
+        const v = [...(eckenEntwurf ?? bildEcken(gefaerbt.width, gefaerbt.height))]
+        v[i] = {
+          x: Math.min(gefaerbt.width, Math.max(0, v[i].x + dx * n)),
+          y: Math.min(gefaerbt.height, Math.max(0, v[i].y + dy * n))
+        }
+        if (eckenAusEntwurf(v)) setzeEckenEntwurf(v)
       } else {
         steuerung.current?.verschiebe(-dx * 20 * n, -dy * 20 * n)
       }
@@ -787,7 +863,7 @@ export default function CoverEditor({
             modus={modus}
             ecken={eckenAnzeige}
             quellGroesse={{ b: begradigt?.width ?? 1, h: begradigt?.height ?? 1 }}
-            einpassKennung={`${file.name}|${file.size}|${file.lastModified}|${drehung}|${eckenWirksam(ecken) ? 'ecken' : 'voll'}`}
+            einpassKennung={`${file.name}|${file.size}|${file.lastModified}|${drehung}|${eckenWirksam(ecken) ? 'ecken' : 'voll'}|${entzerrZaehler}`}
             zuschnitt={zuschnittAnzeige}
             verhaeltnis={
               // Die Bühne zieht in Pixeln der GERUNDETEN Vorschau — das
@@ -804,12 +880,57 @@ export default function CoverEditor({
             panBereit={panBereit}
             gewaehlteEcke={gewaehlteEcke}
             onWaehleEcke={setGewaehlteEcke}
-            onEcken={onEcken}
-            onZuschnitt={onZuschnitt}
+            eckenEntwurf={eckenEntwurf}
+            onEckenEntwurf={setzeEckenEntwurf}
+            zuschnittEntwurf={zuschnittEntwurf}
+            onZuschnittEntwurf={setzeZuschnittEntwurf}
             steuerung={steuerung}
             hinweis={!eckenOk ? '' : pipette ? HINWEIS_PIPETTE[touch ? 'finger' : 'maus'] : HINWEISE[werkzeug]}
             onVorher={setVorher}
           />
+          {entwurfOffen && (
+            <div
+              role="group"
+              aria-label={entwurfOffen === 'ecken' ? 'Entzerren übernehmen' : 'Zuschnitt übernehmen'}
+              className="absolute bottom-3 left-3 flex items-center gap-1 rounded-xl border border-white/15 bg-black/75 p-1 shadow-lg backdrop-blur lg:bottom-[4.25rem] lg:left-1/2 lg:-translate-x-1/2"
+            >
+              <button
+                type="button"
+                onClick={uebernehmeEntwurf}
+                title="Übernehmen (Enter)"
+                className={`flex items-center gap-1.5 rounded-lg bg-rail-ok px-3 text-sm font-semibold text-white transition-colors hover:bg-rail-ok-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white ${
+                  touch ? 'h-11' : 'h-9'
+                }`}
+              >
+                <CheckIcon className="h-5 w-5" aria-hidden="true" />
+                {entwurfOffen === 'ecken' ? 'Entzerren' : 'Zuschneiden'}
+              </button>
+              <button
+                type="button"
+                onClick={verwirfEntwurf}
+                title="Verwerfen (Esc)"
+                className={`flex items-center gap-1.5 rounded-lg px-3 text-sm text-rail-ink transition-colors hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rail-accent ${
+                  touch ? 'h-11' : 'h-9'
+                }`}
+              >
+                <XMarkIcon className="h-5 w-5" aria-hidden="true" />
+                Verwerfen
+              </button>
+            </div>
+          )}
+          {werkzeug === 'zuschnitt' && zuschnittWirksam(zuschnitt) && !zuschnittEntwurf && eckenOk && (
+            <button
+              type="button"
+              onClick={hebeZuschnittAuf}
+              title="Zuschnitt aufheben und das ganze Bild zeigen"
+              className={`absolute right-3 top-3 flex items-center gap-1.5 rounded-lg border border-white/15 bg-black/70 px-3 text-sm text-rail-ink backdrop-blur transition-colors hover:bg-black/85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rail-accent ${
+                touch ? 'h-11' : 'h-9'
+              }`}
+            >
+              <SymbolZuschnitt className="h-4 w-4" />
+              Zuschnitt aufheben
+            </button>
+          )}
           {!eckenOk && (
             <div role="alert" className="pointer-events-none absolute inset-x-3 top-3 rounded-lg bg-rail-accent px-3 py-2 text-xs font-medium text-rail lg:right-auto lg:max-w-md">
               Die Ecken liegen über Kreuz oder zu nah beieinander. Bitte die vier Ecken auf die Ecken des Covers ziehen.
@@ -897,8 +1018,8 @@ export default function CoverEditor({
         <span className="flex-1" />
         <button
           type="button"
-          onClick={rueckgaengig}
-          disabled={!kannZurueck(verlauf) || beschaeftigt}
+          onClick={() => (entwurfOffen ? verwirfEntwurf() : rueckgaengig())}
+          disabled={(!kannZurueck(verlauf) && !entwurfOffen) || beschaeftigt}
           title="Rückgängig (Strg+Z)"
           aria-label="Rückgängig"
           className={`${kopfKnopf} ${kopfGroesse} inline-flex`}

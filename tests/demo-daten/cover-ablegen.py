@@ -1,5 +1,5 @@
 # Laeuft IM Wegwerf-Container (nach seed.py): legt die erfundenen Cover ohne rembg ab
-# (Original, Bearbeitet, Thumbnail) und traegt die Pfade ein. Danach das Foto fuer Set 2 per upload-raw.
+# (Original, Bearbeitet, Thumbnail) und traegt die Pfade ein. Danach das Foto fuer Set 2 per /api/images/speichern (siehe seed.py).
 #   docker cp <BH_DEMO_BILDER> <container>:/tmp/bilder
 #   docker cp cover-ablegen.py <container>:/tmp/  &&  docker exec -w /app <container> python /tmp/cover-ablegen.py
 import sys; sys.path.insert(0, "/app")

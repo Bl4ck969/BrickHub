@@ -346,6 +346,7 @@ export function Bedienhilfe() {
       <div>Mausrad = Zoom zum Zeiger · Doppelklick = einpassen</div>
       <div><Taste>0</Taste> einpassen · <Taste>1</Taste> 1:1 · <Taste>+</Taste>/<Taste>−</Taste> Zoom</div>
       <div><Taste>Strg+Z</Taste> rückgängig · <Taste>Strg+Y</Taste> wiederholen</div>
+      <div>Gezogene Ecken/Zuschnitt: <Taste>Enter</Taste> übernehmen · <Taste>Esc</Taste> verwerfen</div>
       <div><Taste>V</Taste> halten = Original · <Taste>E</Taste> Ecken · <Taste>C</Taste> Zuschnitt · <Taste>H</Taste> Ansicht</div>
       <div>Doppelklick auf einen Regler = zurück auf 0</div>
     </div>

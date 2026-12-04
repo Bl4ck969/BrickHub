@@ -18,8 +18,27 @@ Vorschau und Ergebnis laufen durch **dieselbe** Rechnung (`render.js`); was man 
 | `farbe.js` | Licht, Farbe, einzelne Farbtöne, Weißabgleich |
 | `render.js` | Stufen und Export (JPEG 0,92) |
 | `bearbeitung.js` | Speicherformular, Original verkleinern (≤3000 px), alten Zustand umrechnen |
+| `entwurf.js` | Entwürfe: gezogene Ecken/Zuschnitt umrechnen, „gleich dem Ausgang“ erkennen |
 
 Tests: `cd frontend && node --test src/lib/coverEditor/*.test.js` (Node-eigener Testläufer, kein vitest).
+
+## Entwurf mit Haken (seit 04.12.2026)
+
+Gezogene Ecken und ein gezogener Zuschnitt ändern das Bild **nicht sofort** — sie bleiben als **Entwurf**
+auf der Bühne liegen. Übernommen wird erst mit dem grünen Haken („Entzerren“ bzw. „Zuschneiden“) oder
+**Enter**. Vorlage ist AllMyMovies (Andreas dort: jede gezogene Linie verzerrte das Bild sofort).
+
+- **Verwerfen**, **Esc**, **Strg+Z** und der Rückgängig-Knopf nehmen zuerst den Entwurf zurück, erst danach
+  einen Schritt des Verlaufs bzw. schließen den Editor.
+- **Werkzeugwechsel** und **Übernehmen/Fertig** übernehmen einen offenen Entwurf („so, wie es jetzt aussieht“).
+- Ein Entwurf gleich dem Ausgangszustand ist keiner (keine Leiste). Ändert sich das Bild darunter anders als
+  über den Haken (Rückgängig, Drehen, Begradigen, Auto-Ecken), verfällt er; Licht & Farbe lassen ihn stehen.
+  Umgesetzt als abgeleiteter Zustand: Der Entwurf merkt sich die entzerrte Stufe, auf der er gezogen wurde.
+- Auch die **Pfeiltasten** (Feinjustage der gewählten Ecke) arbeiten am Entwurf.
+- Leiste: Handy unten links, PC unten mittig über der Zoomleiste; am Touchgerät 44 px hoch.
+  Farbe `rail-ok` (Token in `index.css`).
+- Nach einem Zuschnitt zeigt das Zuschnitt-Werkzeug **„Zuschnitt aufheben“** (ganzes Bild, Format frei).
+- Die Lupe ist seitdem etwas größer (136 px Touch / 156 px Maus, vorher 112/128).
 
 ## Server
 
@@ -63,3 +82,4 @@ find /mnt/user/appdata/brickhub/data/uploads -type f -name 'Preview - *cover - *
 
 Der Editor ist in beiden Modi dunkel wie die Seitenleiste: Tokens `rail-*` in `index.css`
 (`rail-ground`, `rail-2`, `rail-3`, `rail-line-2`, `rail-ink-3` kamen dafür dazu), Akzent `rail-accent`.
+Der grüne Haken des Entwurfs nutzt `rail-ok`/`rail-ok-2`.

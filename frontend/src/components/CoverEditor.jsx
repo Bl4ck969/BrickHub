@@ -354,10 +354,17 @@ export default function CoverEditor({
     aendere(r => mitEntwuerfen(r))
     setEckenEntwurf(null)
     setZuschnittEntwurf(null)
+    fokusZurueck()
   }
   const verwirfEntwurf = () => {
     setEckenEntwurf(null)
     setZuschnittEntwurf(null)
+    fokusZurueck()
+  }
+  // Die Leiste verschwindet samt Knopf — lag dort der Fokus, ginge er an `body`
+  // verloren (Review 04.12.2026). Dann zurück in den Editor.
+  const fokusZurueck = () => {
+    if (document.activeElement?.closest?.('[data-entwurf-leiste]')) dialogRef.current?.focus()
   }
   /** „Zuschnitt aufheben“: zurück zum ganzen Bild (ein Rückgängig-Schritt; das Format wird frei). */
   const hebeZuschnittAuf = () => aendere(r => ({ ...r, zuschnitt: null, format: 'frei' }))
@@ -891,6 +898,7 @@ export default function CoverEditor({
           {entwurfOffen && (
             <div
               role="group"
+              data-entwurf-leiste=""
               aria-label={entwurfOffen === 'ecken' ? 'Entzerren übernehmen' : 'Zuschnitt übernehmen'}
               className="absolute bottom-3 left-3 flex items-center gap-1 rounded-xl border border-white/15 bg-black/75 p-1 shadow-lg backdrop-blur lg:bottom-[4.25rem] lg:left-1/2 lg:-translate-x-1/2"
             >

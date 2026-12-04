@@ -192,9 +192,9 @@ layer(base);
   --color-rail-crit: #5c1d1d;
   --color-rail-crit-ink: #ffd9d9;
   /* Gruener Haken im Cover-Editor ("Entzerren"/"Zuschneiden" uebernehmen, 04.12.2026):
-     weisse Schrift auf -ok erreicht 5,5:1 (emerald-700), -ok-2 ist der Hover-Ton */
+     weisse Schrift: -ok 5,5:1 (emerald-700), Hover -ok-2 dunkler 7,7:1 (emerald-800) */
   --color-rail-ok: #047857;
-  --color-rail-ok-2: #059669;
+  --color-rail-ok-2: #065f46;
 
   --font-display: Archivo, system-ui, sans-serif;
   --font-sans: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;

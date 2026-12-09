@@ -19,6 +19,14 @@ So bleibt der Diff klein:
 3. Gegenprobe im Container wie im Dockerfile: `npm ci` (bricht bei falscher `integrity` ab),
    installierte Version per `require('<paket>/package.json').version` ausgeben, `npm run build`.
 
+**Paket steht unter `overrides` in `frontend/package.json`** (minimatch, BH-15): Dann reicht
+das Lockfile nicht – erst den Bereich im Override heben (sonst wählt npm bei der nächsten
+Neuauflösung wieder die alte Fassung), dann Schritt 1–3. Bei minimatch 11.0.3 → 11.0.12
+änderte sich auch dessen Abhängigkeit (`@isaacs/nonrecursive-glob-match` `^1.1.0`), also
+mussten zwei Pakete von Hand gesetzt werden. Ob nichts fehlt: nach dem Handsetzen im Container
+`npm install --package-lock-only` laufen lassen – außer den Tailwind-WASM-Einträgen oben darf
+sich nichts ändern (Zeilenenden vorher mit `tr -d '\r'` angleichen, sonst ist jede Zeile anders).
+
 Die Version vorher nach dem Skill `dependency-version-check` prüfen – „behoben in“ aus dem
 Alert reicht nicht: cross-spawn 7.1.0 (laut Alert die behobene Fassung) hat selbst wieder eine
 HIGH-Lücke (GHSA-w3gc-668g-rf8f, behoben in 7.1.1).
